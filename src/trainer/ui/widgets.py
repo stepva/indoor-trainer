@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import Property, QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -16,10 +16,93 @@ from PySide6.QtGui import (
     QPen,
     QResizeEvent,
 )
-from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
+from PySide6.QtWidgets import QAbstractButton, QPushButton, QSizePolicy, QWidget
 
 from .. import settings
 from . import theme
+
+
+# ---------------------------------------------------------------------------
+# Toggle switch — macOS-style replacement for QCheckBox. Same API
+# (isChecked / setChecked / toggled), optional label drawn to the right.
+# ---------------------------------------------------------------------------
+
+
+class ToggleSwitch(QAbstractButton):
+    _W, _H = 42, 24
+
+    def __init__(self, text: str = "") -> None:
+        super().__init__()
+        self.setText(text)
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        # Like every other button: Space is pause/resume, never "click" a focused control.
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self._pos = 0.0
+        self._anim = QPropertyAnimation(self, b"knob", self)
+        self._anim.setDuration(140)
+        self._anim.setEasingCurve(QEasingCurve.InOutQuad)
+        self.toggled.connect(self._animate)
+
+    def _get_knob(self) -> float:
+        return self._pos
+
+    def _set_knob(self, v: float) -> None:
+        self._pos = v
+        self.update()
+
+    knob = Property(float, _get_knob, _set_knob)
+
+    def _animate(self, checked: bool) -> None:
+        self._anim.stop()
+        self._anim.setEndValue(1.0 if checked else 0.0)
+        self._anim.start()
+
+    def setChecked(self, checked: bool) -> None:  # noqa: N802
+        super().setChecked(checked)
+        # Programmatic changes (e.g. blocked signals on reset) must still move the knob.
+        self._anim.stop()
+        self._pos = 1.0 if checked else 0.0
+        self.update()
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        w = self._W
+        if self.text():
+            w += 10 + self.fontMetrics().horizontalAdvance(self.text())
+        return QSize(w, max(self._H, self.fontMetrics().height()))
+
+    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        y = (self.height() - self._H) / 2
+        track = QRectF(0, y, self._W, self._H)
+        off, on = QColor(theme.TEXT_MUTED), QColor(theme.PRIMARY)
+        off.setAlpha(110)
+        t = self._pos
+        color = QColor(
+            int(off.red() + (on.red() - off.red()) * t),
+            int(off.green() + (on.green() - off.green()) * t),
+            int(off.blue() + (on.blue() - off.blue()) * t),
+            int(off.alpha() + (on.alpha() - off.alpha()) * t),
+        )
+        if not self.isEnabled():
+            color.setAlpha(color.alpha() // 2)
+        p.setPen(Qt.NoPen)
+        p.setBrush(color)
+        p.drawRoundedRect(track, self._H / 2, self._H / 2)
+        d = self._H - 4
+        x = 2 + (self._W - self._H) * t
+        p.setBrush(QColor("white"))
+        p.drawEllipse(QRectF(x, y + 2, d, d))
+        if self.text():
+            p.setPen(QColor(theme.TEXT))
+            p.drawText(
+                QRectF(self._W + 10, 0, self.width() - self._W - 10, self.height()),
+                Qt.AlignVCenter | Qt.AlignLeft,
+                self.text(),
+            )
+        p.end()
 
 
 # ---------------------------------------------------------------------------

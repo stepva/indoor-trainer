@@ -90,6 +90,10 @@ class _ConnectChip(QPushButton):
         self.setMinimumWidth(150)
         self.set_state("idle")
 
+    @property
+    def state(self) -> str:
+        return self._state
+
     def set_state(self, state: str) -> None:
         """state: 'idle' (click to connect), 'busy' (scanning), 'connected'."""
         self._state = state
@@ -343,6 +347,7 @@ class RideView(QWidget):
         self._refresh_buttons()
         self._update_step_caption()
         self._reset_tile_values()
+        self._maybe_auto_connect()
 
     def _apply_hr_visibility(self) -> None:
         # Keep a live sensor visible even if the setting was turned off mid-ride.
@@ -381,28 +386,37 @@ class RideView(QWidget):
         self.connect_trainer_btn.set_state("busy")
         asyncio.ensure_future(self._connect_trainer())
 
-    async def _connect_trainer(self) -> None:
+    async def _connect_trainer(self, auto: bool = False) -> None:
         try:
-            await self._scan_and_connect_trainer()
+            await self._scan_and_connect_trainer(auto)
         finally:
             self._show_trainer_connected(self.ftms.connected)
             self._refresh_buttons()
 
-    async def _scan_and_connect_trainer(self) -> None:
-        self.status.setText("Scanning for FTMS trainers…")
+    async def _scan_and_connect_trainer(self, auto: bool = False) -> None:
+        # auto: only join the remembered trainer and report problems in the
+        # status line instead of dialogs, since the user didn't ask for a scan.
+        self.status.setText("Looking for your trainer…" if auto else "Scanning for FTMS trainers…")
         try:
             devices = await FtmsClient.scan(timeout=6.0)
         except Exception as exc:  # noqa: BLE001
-            QMessageBox.critical(self, "Scan failed", str(exc))
-            return
-        if not devices:
-            QMessageBox.information(self, "No trainers", "No FTMS devices were found.")
-            self.status.setText("No trainers found.")
+            if auto:
+                self.status.setText("Auto-connect failed · click Connect trainer.")
+                log.warning("Auto-connect scan failed: %s", exc)
+            else:
+                QMessageBox.critical(self, "Scan failed", str(exc))
             return
         device = None
         saved = settings.get_trainer()
         if saved:
             device = next((d for d in devices if d.address == saved[0]), None)
+        if auto and device is None:
+            self.status.setText("Remembered trainer not found · click Connect trainer.")
+            return
+        if not devices:
+            QMessageBox.information(self, "No trainers", "No FTMS devices were found.")
+            self.status.setText("No trainers found.")
+            return
         if device is None:
             device = await self._pick_device("Pick trainer", devices)
         if device is None:
@@ -414,7 +428,10 @@ class RideView(QWidget):
                 device, on_sample=self._bike_sample.emit, on_drop=self._trainer_dropped.emit
             )
         except Exception as exc:  # noqa: BLE001
-            QMessageBox.critical(self, "Connect failed", str(exc))
+            if auto:
+                log.warning("Auto-connect failed: %s", exc)
+            else:
+                QMessageBox.critical(self, "Connect failed", str(exc))
             self.status.setText("Connection failed.")
             return
         settings.set_trainer(device.address, device.name or "")
@@ -428,6 +445,39 @@ class RideView(QWidget):
             self.status.setText(
                 f"Trainer ready · power range {self.ftms.min_w}–{self.ftms.max_w} W."
             )
+
+    def _maybe_auto_connect(self) -> None:
+        if not settings.get_auto_connect():
+            return
+        want_trainer = (
+            settings.get_trainer() is not None
+            and not self.ftms.connected
+            and self.connect_trainer_btn.state == "idle"
+        )
+        want_hr = (
+            settings.get_show_hr()
+            and settings.get_hr_device() is not None
+            and not self.hrm.connected
+            and self.connect_hr_btn.state == "idle"
+        )
+        if not (want_trainer or want_hr):
+            return
+        if want_trainer:
+            self.connect_trainer_btn.set_state("busy")
+        if want_hr:
+            self.connect_hr_btn.set_state("busy")
+        asyncio.ensure_future(self._auto_connect(want_trainer, want_hr))
+
+    async def _auto_connect(self, trainer: bool, hr: bool) -> None:
+        # One scan at a time: BLE scanners don't like overlapping.
+        try:
+            if trainer:
+                await self._connect_trainer(auto=True)
+            if hr:
+                await self._connect_hr(auto=True)
+        finally:
+            self._show_trainer_connected(self.ftms.connected)
+            self._show_hr_connected(self.hrm.connected)
 
     def _show_trainer_connected(self, ok: bool) -> None:
         self.connect_trainer_btn.set_state("connected" if ok else "idle")
@@ -454,26 +504,36 @@ class RideView(QWidget):
         self.connect_hr_btn.set_state("busy")
         asyncio.ensure_future(self._connect_hr())
 
-    async def _connect_hr(self) -> None:
+    async def _connect_hr(self, auto: bool = False) -> None:
         try:
-            await self._scan_and_connect_hr()
+            await self._scan_and_connect_hr(auto)
         finally:
             self._show_hr_connected(self.hrm.connected)
 
-    async def _scan_and_connect_hr(self) -> None:
-        self.status.setText("Scanning for HR devices (put your watch into Broadcast HR)…")
+    async def _scan_and_connect_hr(self, auto: bool = False) -> None:
+        self.status.setText(
+            "Looking for your HR sensor…" if auto
+            else "Scanning for HR devices (put your watch into Broadcast HR)…"
+        )
         try:
             devices = await HrmClient.scan(timeout=8.0)
         except Exception as exc:  # noqa: BLE001
-            QMessageBox.critical(self, "Scan failed", str(exc))
-            return
-        if not devices:
-            QMessageBox.information(self, "No HR devices", "Couldn't find an HR device. Make sure your watch is broadcasting.")
+            if auto:
+                self.status.setText("HR auto-connect failed · click Connect HR.")
+                log.warning("HR auto-connect scan failed: %s", exc)
+            else:
+                QMessageBox.critical(self, "Scan failed", str(exc))
             return
         device = None
         saved = settings.get_hr_device()
         if saved:
             device = next((d for d in devices if d.address == saved[0]), None)
+        if auto and device is None:
+            self.status.setText("Remembered HR sensor not found · click Connect HR.")
+            return
+        if not devices:
+            QMessageBox.information(self, "No HR devices", "Couldn't find an HR device. Make sure your watch is broadcasting.")
+            return
         if device is None:
             device = await self._pick_device("Pick HR sensor", devices)
         if device is None:
@@ -483,7 +543,11 @@ class RideView(QWidget):
                 device, on_hr=self._hr_value.emit, on_drop=self._hr_dropped.emit
             )
         except Exception as exc:  # noqa: BLE001
-            QMessageBox.critical(self, "HR connect failed", str(exc))
+            if auto:
+                self.status.setText("HR connection failed · click Connect HR.")
+                log.warning("HR auto-connect failed: %s", exc)
+            else:
+                QMessageBox.critical(self, "HR connect failed", str(exc))
             return
         settings.set_hr_device(device.address, device.name or "")
         self.status.setText("HR connected.")

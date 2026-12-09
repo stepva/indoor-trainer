@@ -5,7 +5,6 @@ from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -21,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..workout.model import Step, Workout
 from . import theme
-from .widgets import WorkoutBar
+from .widgets import ToggleSwitch, WorkoutBar
 
 
 KINDS = ["steady", "ramp", "free"]
@@ -90,7 +89,7 @@ class WorkoutBuilderView(QWidget):
         self.name_edit.setMinimumHeight(34)
         nbl.addWidget(self.name_edit)
         nh.addLayout(nbl, 3)
-        self.ftp_test_check = QCheckBox("FTP test")
+        self.ftp_test_check = ToggleSwitch("FTP test")
         self.ftp_test_check.setToolTip(
             "After this workout, offer to update your FTP from the best 1 minute"
         )

@@ -18,6 +18,7 @@ _FTP_KEY = "ftp_w"
 _SHOW_HR_KEY = "show_hr"
 _TRAINER_ADDR_KEY = "trainer_address"
 _TRAINER_NAME_KEY = "trainer_name"
+_AUTO_CONNECT_KEY = "auto_connect"
 _COUNTDOWN_KEY = "countdown_s"
 _MASS_KEY = "physics_mass_kg"
 _CDA_KEY = "physics_cda"
@@ -93,7 +94,8 @@ def reset_all() -> None:
     """Remove every saved setting so all getters return their defaults."""
     s = _store()
     for key in (_RIDES_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
-                _HR_ADDR_KEY, _HR_NAME_KEY, _MASS_KEY, _CDA_KEY, _CRR_KEY, _COUNTDOWN_KEY):
+                _HR_ADDR_KEY, _HR_NAME_KEY, _MASS_KEY, _CDA_KEY, _CRR_KEY, _COUNTDOWN_KEY,
+                _AUTO_CONNECT_KEY):
         s.remove(key)
     s.sync()
 
@@ -170,4 +172,15 @@ def get_countdown_s() -> int:
 def set_countdown_s(seconds: int) -> None:
     s = _store()
     s.setValue(_COUNTDOWN_KEY, int(seconds))
+    s.sync()
+
+
+def get_auto_connect() -> bool:
+    """Connect to remembered devices when a workout is opened. Off by default."""
+    return _store().value(_AUTO_CONNECT_KEY, False, type=bool)
+
+
+def set_auto_connect(enabled: bool) -> None:
+    s = _store()
+    s.setValue(_AUTO_CONNECT_KEY, bool(enabled))
     s.sync()

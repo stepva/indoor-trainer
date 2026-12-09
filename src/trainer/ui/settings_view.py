@@ -6,7 +6,6 @@ from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox,
     QDoubleSpinBox,
     QFileDialog,
     QFrame,
@@ -24,6 +23,7 @@ from PySide6.QtWidgets import (
 from .. import physics, settings
 from ..settings import DEFAULT_RIDES_DIR
 from . import theme
+from .widgets import ToggleSwitch
 
 
 def _title_label(text: str) -> QLabel:
@@ -164,7 +164,7 @@ class SettingsView(QWidget):
             "Time to get on the bike after pressing Start. Off starts straight away.",
             self.countdown_spin,
         )
-        self.show_hr_check = QCheckBox()
+        self.show_hr_check = ToggleSwitch()
         self.show_hr_check.setChecked(settings.get_show_hr())
         self.show_hr_check.toggled.connect(settings.set_show_hr)
         training.add_row(
@@ -178,6 +178,15 @@ class SettingsView(QWidget):
         # Devices
         root.addWidget(_group_title("Devices"))
         devices = _Card()
+        self.auto_connect_check = ToggleSwitch()
+        self.auto_connect_check.setChecked(settings.get_auto_connect())
+        self.auto_connect_check.toggled.connect(settings.set_auto_connect)
+        devices.add_row(
+            "Auto-connect",
+            "Connect to the remembered devices when you open a workout. "
+            "Nothing pops up if they aren't found.",
+            self.auto_connect_check,
+        )
         self.forget_btn = QPushButton("Forget")
         self.forget_btn.clicked.connect(self._forget_trainer)
         self.trainer_label = devices.add_row(
@@ -295,6 +304,9 @@ class SettingsView(QWidget):
         self.ftp_spin.blockSignals(True)
         self.ftp_spin.setValue(settings.DEFAULT_FTP_W)
         self.ftp_spin.blockSignals(False)
+        self.auto_connect_check.blockSignals(True)
+        self.auto_connect_check.setChecked(False)
+        self.auto_connect_check.blockSignals(False)
         self.countdown_spin.blockSignals(True)
         self.countdown_spin.setValue(settings.DEFAULT_COUNTDOWN_S)
         self.countdown_spin.blockSignals(False)
