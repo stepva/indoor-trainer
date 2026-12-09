@@ -1,16 +1,20 @@
-"""Settings view: choose where rides are stored."""
+"""Settings view: grouped cards of preferences."""
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -19,6 +23,67 @@ from PySide6.QtWidgets import (
 from .. import settings
 from ..settings import DEFAULT_RIDES_DIR
 from . import theme
+
+
+def _title_label(text: str) -> QLabel:
+    lbl = QLabel(text)
+    lbl.setStyleSheet(
+        f"color: {theme.TEXT}; font-size: 14px; font-weight: 600; background: transparent;"
+    )
+    return lbl
+
+
+def _hint_label(text: str) -> QLabel:
+    lbl = QLabel(text)
+    lbl.setWordWrap(True)
+    lbl.setStyleSheet(
+        f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+    )
+    return lbl
+
+
+def _group_title(text: str) -> QLabel:
+    lbl = QLabel(text.upper())
+    lbl.setStyleSheet(
+        f"color: {theme.TEXT_DIM}; font-size: 11px; font-weight: 700;"
+        " letter-spacing: 1px; background: transparent; padding: 0 4px;"
+    )
+    return lbl
+
+
+class _Card(QFrame):
+    """Rounded group of setting rows separated by hairlines."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("card")
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(0)
+        self._rows = 0
+
+    def add_row(self, title: str, hint: QLabel | str, *controls: QWidget) -> QLabel:
+        if self._rows:
+            line = QFrame()
+            line.setFixedHeight(1)
+            line.setStyleSheet(f"background: {theme.BORDER}; border: none;")
+            self._layout.addWidget(line)
+        self._rows += 1
+        hint_lbl = _hint_label(hint) if isinstance(hint, str) else hint
+        row = QWidget()
+        row.setStyleSheet("background: transparent;")
+        h = QHBoxLayout(row)
+        h.setContentsMargins(18, 14, 18, 14)
+        h.setSpacing(16)
+        text = QVBoxLayout()
+        text.setSpacing(3)
+        text.addWidget(_title_label(title))
+        text.addWidget(hint_lbl)
+        h.addLayout(text, 1)
+        for c in controls:
+            h.addWidget(c, 0, Qt.AlignVCenter)
+        self._layout.addWidget(row)
+        return hint_lbl
 
 
 class SettingsView(QWidget):
@@ -31,9 +96,9 @@ class SettingsView(QWidget):
         super().__init__()
         self._on_changed = on_rides_dir_changed
 
-        root = QVBoxLayout(self)
-        root.setContentsMargins(20, 18, 20, 18)
-        root.setSpacing(14)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 18, 20, 0)
+        outer.setSpacing(14)
 
         header = QHBoxLayout()
         header.setSpacing(10)
@@ -47,111 +112,94 @@ class SettingsView(QWidget):
         )
         header.addWidget(title)
         header.addStretch(1)
-        root.addLayout(header)
+        outer.addLayout(header)
 
-        ftp_heading = QLabel("FTP")
-        ftp_heading.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
-        )
-        root.addWidget(ftp_heading)
-        ftp_hint = QLabel(
-            "Used for zone colours and TSS/IF. Rides record the FTP they were done at. "
-            "Workouts marked as an FTP test offer to update this when they finish."
-        )
-        ftp_hint.setWordWrap(True)
-        ftp_hint.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
-        root.addWidget(ftp_hint)
-        ftp_row = QHBoxLayout()
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        outer.addWidget(scroll, 1)
+
+        page = QWidget()
+        page.setStyleSheet("background: transparent;")
+        scroll.setWidget(page)
+        page_row = QHBoxLayout(page)
+        page_row.setContentsMargins(0, 0, 0, 0)
+        column = QWidget()
+        column.setMaximumWidth(720)
+        column.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        page_row.addStretch(1)
+        page_row.addWidget(column, 100, Qt.AlignTop)
+        page_row.addStretch(1)
+        root = QVBoxLayout(column)
+        root.setContentsMargins(0, 4, 0, 24)
+        root.setSpacing(8)
+
+        # Training
+        root.addWidget(_group_title("Training"))
+        training = _Card()
         self.ftp_spin = QSpinBox()
         self.ftp_spin.setRange(50, 600)
         self.ftp_spin.setSuffix(" W")
         self.ftp_spin.setMinimumHeight(34)
+        self.ftp_spin.setMinimumWidth(110)
         self.ftp_spin.setValue(settings.get_ftp())
         self.ftp_spin.valueChanged.connect(settings.set_ftp)
-        ftp_row.addWidget(self.ftp_spin)
-        ftp_row.addStretch(1)
-        root.addLayout(ftp_row)
-
-        hr_heading = QLabel("Heart rate")
-        hr_heading.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
+        training.add_row(
+            "FTP",
+            "Used for zone colours, IF and TSS. FTP-test workouts offer to update it.",
+            self.ftp_spin,
         )
-        root.addWidget(hr_heading)
-        self.show_hr_check = QCheckBox("Show heart rate (connect button and tile)")
+        self.show_hr_check = QCheckBox()
         self.show_hr_check.setChecked(settings.get_show_hr())
         self.show_hr_check.toggled.connect(settings.set_show_hr)
-        root.addWidget(self.show_hr_check)
-        hr_hint = QLabel("Turn off if you ride without a heart rate monitor.")
-        hr_hint.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+        training.add_row(
+            "Show heart rate",
+            "Turn off if you ride without a heart rate monitor.",
+            self.show_hr_check,
         )
-        root.addWidget(hr_hint)
+        root.addWidget(training)
+        root.addSpacing(16)
 
-        heading = QLabel("Rides folder")
-        heading.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
-        )
-        root.addWidget(heading)
-        hint = QLabel(
-            "FIT files, share images and the ride history are saved here. "
-            "Existing rides are not moved when you change this."
-        )
-        hint.setWordWrap(True)
-        hint.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
-        root.addWidget(hint)
-
-        row = QHBoxLayout()
-        self.path_label = QLabel()
-        self.path_label.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 13px; background: transparent;"
-        )
-        self.path_label.setWordWrap(True)
-        row.addWidget(self.path_label, 1)
-        choose = QPushButton("Choose…")
-        choose.clicked.connect(self._choose)
-        row.addWidget(choose)
-        self.reset_btn = QPushButton("Reset to default")
-        self.reset_btn.clicked.connect(lambda *_: self._on_changed(None))
-        row.addWidget(self.reset_btn)
-        root.addLayout(row)
-
-        trainer_heading = QLabel("Trainer")
-        trainer_heading.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
-        )
-        root.addWidget(trainer_heading)
-        trainer_hint = QLabel(
-            "The last trainer you connected to is remembered. When it is found "
-            "during a scan, Connect trainer joins it without asking."
-        )
-        trainer_hint.setWordWrap(True)
-        trainer_hint.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
-        root.addWidget(trainer_hint)
-        trainer_row = QHBoxLayout()
-        self.trainer_label = QLabel()
-        self.trainer_label.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 13px; background: transparent;"
-        )
-        trainer_row.addWidget(self.trainer_label, 1)
+        # Devices
+        root.addWidget(_group_title("Devices"))
+        devices = _Card()
         self.forget_btn = QPushButton("Forget")
         self.forget_btn.clicked.connect(self._forget_trainer)
-        trainer_row.addWidget(self.forget_btn)
-        root.addLayout(trainer_row)
-        root.addStretch(1)
+        self.trainer_label = devices.add_row(
+            "Remembered trainer", "", self.forget_btn
+        )
+        root.addWidget(devices)
+        root.addSpacing(16)
 
-        reset_row = QHBoxLayout()
-        reset_row.addStretch(1)
+        # Storage
+        root.addWidget(_group_title("Storage"))
+        storage = _Card()
+        choose = QPushButton("Choose…")
+        choose.clicked.connect(self._choose)
+        self.reset_btn = QPushButton("Reset")
+        self.reset_btn.setToolTip("Go back to the default rides folder")
+        self.reset_btn.clicked.connect(lambda *_: self._on_changed(None))
+        self.path_label = storage.add_row(
+            "Rides folder", "", choose, self.reset_btn
+        )
+        self.path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        root.addWidget(storage)
+        root.addSpacing(16)
+
+        # Reset
+        root.addWidget(_group_title("Reset"))
+        danger = _Card()
         self.reset_all_btn = QPushButton("Reset all settings")
         self.reset_all_btn.setProperty("danger", True)
         self.reset_all_btn.clicked.connect(self._reset_all)
-        reset_row.addWidget(self.reset_all_btn)
-        root.addLayout(reset_row)
+        danger.add_row(
+            "Reset all settings",
+            "Restore every setting to its default. Your rides are kept.",
+            self.reset_all_btn,
+        )
+        root.addWidget(danger)
+        root.addStretch(1)
 
         self.set_rides_dir(rides_dir)
         self._refresh_trainer()
@@ -166,7 +214,7 @@ class SettingsView(QWidget):
             address, name = saved
             self.trainer_label.setText(name or address)
         else:
-            self.trainer_label.setText("None remembered")
+            self.trainer_label.setText("None remembered. The next trainer you connect is saved.")
         self.forget_btn.setEnabled(saved is not None)
 
     def _forget_trainer(self) -> None:
