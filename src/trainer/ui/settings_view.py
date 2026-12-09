@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QVBoxLayout,
@@ -144,6 +145,14 @@ class SettingsView(QWidget):
         root.addLayout(trainer_row)
         root.addStretch(1)
 
+        reset_row = QHBoxLayout()
+        reset_row.addStretch(1)
+        self.reset_all_btn = QPushButton("Reset all settings")
+        self.reset_all_btn.setProperty("danger", True)
+        self.reset_all_btn.clicked.connect(self._reset_all)
+        reset_row.addWidget(self.reset_all_btn)
+        root.addLayout(reset_row)
+
         self.set_rides_dir(rides_dir)
         self._refresh_trainer()
 
@@ -162,6 +171,27 @@ class SettingsView(QWidget):
 
     def _forget_trainer(self) -> None:
         settings.clear_trainer()
+        self._refresh_trainer()
+
+    def _reset_all(self) -> None:
+        answer = QMessageBox.question(
+            self,
+            "Reset all settings",
+            "Reset all settings to their defaults?\n\nExisting rides are not deleted or moved.",
+            QMessageBox.Reset | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Reset:
+            return
+        if settings.get_rides_dir() != DEFAULT_RIDES_DIR:
+            self._on_changed(None)
+        self.ftp_spin.blockSignals(True)
+        self.ftp_spin.setValue(settings.DEFAULT_FTP_W)
+        self.ftp_spin.blockSignals(False)
+        self.show_hr_check.blockSignals(True)
+        self.show_hr_check.setChecked(True)
+        self.show_hr_check.blockSignals(False)
+        settings.reset_all()
         self._refresh_trainer()
 
     def set_ftp(self, watts: int) -> None:

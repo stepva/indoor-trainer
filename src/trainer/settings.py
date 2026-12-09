@@ -78,3 +78,11 @@ def set_show_hr(show: bool) -> None:
     s = _store()
     s.setValue(_SHOW_HR_KEY, bool(show))
     s.sync()
+
+
+def reset_all() -> None:
+    """Remove every saved setting so all getters return their defaults."""
+    s = _store()
+    for key in (_RIDES_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY):
+        s.remove(key)
+    s.sync()
