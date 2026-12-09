@@ -7,11 +7,35 @@ import sys
 from pathlib import Path
 
 import qasync
-from PySide6.QtGui import QFont
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap, QPolygonF
 from PySide6.QtWidgets import QApplication
 
 from .ui.main_window import MainWindow
 from .ui import theme
+
+
+APP_NAME = "Indoor Trainer"
+
+
+def _make_icon() -> QIcon:
+    size = 512
+    pix = QPixmap(size, size)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#1f2937"))
+    p.drawRoundedRect(QRectF(32, 32, size - 64, size - 64), 100, 100)
+    # Lightning bolt
+    bolt = QPolygonF(
+        [QPointF(290, 80), QPointF(150, 290), QPointF(240, 290),
+         QPointF(210, 435), QPointF(365, 215), QPointF(270, 215)]
+    )
+    p.setBrush(QColor("#f59e0b"))
+    p.drawPolygon(bolt)
+    p.end()
+    return QIcon(pix)
 
 
 def main() -> None:
@@ -41,7 +65,9 @@ def main() -> None:
     sys.excepthook = _log_uncaught
 
     app = QApplication(sys.argv)
-    app.setApplicationName("Indoor Trainer")
+    app.setApplicationName(APP_NAME)
+    app.setApplicationDisplayName(APP_NAME)
+    app.setWindowIcon(_make_icon())
     app.setStyle("Fusion")
 
     f = QFont()
