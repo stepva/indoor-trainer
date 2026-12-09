@@ -1,0 +1,156 @@
+# AGENTS.md
+
+Local macOS desktop app (PySide6 + asyncio via qasync) that drives a Van Rysel D500 indoor trainer in
+**ERG mode** over BLE (FTMS), records heart rate from any BLE HR source (e.g. a Garmin in broadcast mode),
+and exports `.fit` activities plus a shareable summary image. Single user; no accounts, no cloud.
+`README.md` has the end-user workflow.
+
+## Run / develop
+
+- `uv sync`, then `uv run trainer` (entry point `trainer.app:main`). Python >=3.11.
+- Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
+- No test suite or linter config. Verify with a headless smoke test, constructing what you touched:
+  `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. If it touches `QSettings`, redirect them to a temp
+  dir first so the user's real settings aren't modified.
+- BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
+- Logs go to the terminal and a rotating `trainer.log` in the project root. Uncaught exceptions are logged.
+- First launch needs macOS Bluetooth permission for the Python process.
+
+## Architecture overview
+
+```
+ BLE (bleak)                     Qt UI (PySide6)                       Disk
+ ┌──────────┐  samples   ┌─────────────────────────┐  FIT/PNG/JSON  ┌─────────────┐
+ │ FtmsClient├──────────►│ RideView                │───────────────►│ rides dir    │
+ │ HrmClient │◄──────────┤  ├ WorkoutRunner (1 Hz) │                │ workouts/    │
+ └──────────┘ ERG target │  ├ Recorder (1 Hz)      │                │ QSettings    │
+                         │  └ autosave             │                └─────────────┘
+                         └─────────────────────────┘
+```
+
+Everything runs on one thread: qasync merges the Qt and asyncio event loops. BLE work is coroutines
+(`asyncio.ensure_future`); BLE callbacks run off the Qt path and reach the UI through Qt `Signal`s
+(`RideView._bike_sample`, `_hr_value`, `_trainer_dropped`, ...). `WorkoutRunner.tick()` is deliberately
+synchronous; it fires the trainer write fire-and-forget so the caller can see step changes immediately.
+
+### Modules (`src/trainer/`)
+
+| Path | Role |
+|---|---|
+| `app.py` | Entry point: logging, `QApplication`, Fusion style + QSS theme, qasync loop, code-drawn app icon, opens `MainWindow` |
+| `settings.py` | `QSettings` getters/setters with defaults (rides folder, FTP) |
+| `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr are hard-coded constants |
+| `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback |
+| `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
+| `workout/model.py` | `Step` (`steady`/`ramp`/`free`) and `Workout` dataclasses, JSON round-trip |
+| `workout/library.py` | `WorkoutLibrary`: one JSON per workout in `workouts/` (filename = slug of name); seeds examples if empty |
+| `workout/runner.py` | `WorkoutRunner` state machine (IDLE/RUNNING/PAUSED/FINISHED): step progression, skip, jump to last step, ride-wide watt bias |
+| `recording/recorder.py` | `Recorder`: latest sensor values -> one `Record` per second (power, cadence, HR, speed, distance, target, step index) |
+| `recording/fit_writer.py` | FIT activity: file id, 1 Hz records, one lap per step, session, activity |
+| `recording/autosave.py` | Crash safety: hidden `.autosave__*.json` each minute; recovered into FIT + results at next start |
+| `recording/results.py` | `RideResult` + `ResultsLog` (`results.json` history), per-ride summaries, backfill/import from FIT files |
+| `ui/main_window.py` | `QStackedWidget` host: builds all screens, owns navigation and cross-screen actions |
+| `ui/library_view.py` | Workout list with profile thumbnails; Start/Edit/Duplicate/Delete |
+| `ui/builder_view.py` | Workout editor: step table + live profile preview |
+| `ui/ride_view.py` | The live ride screen (see below) |
+| `ui/summary_view.py` | Post-ride summary: stats (NP, IF, TSS, work, ...), `SummaryCard` that also renders the share PNG |
+| `ui/rides_view.py` | Past rides list from `results.json`, reveal-in-Finder, open summary |
+| `ui/settings_view.py` | Settings screen |
+| `ui/widgets.py` | `MetricTile`/`StepperTile`, `WorkoutBar` (profile + progress cursor), `build_profile_segments`, `play_system_sound` |
+| `ui/theme.py` | Palette, Coggan 7-zone colours, global stylesheet (QSS) |
+
+Screens are wired by plain callbacks passed to constructors (`on_back`, `on_start`, `on_summary`, ...), not
+signals between screens. `MainWindow` is the only place that knows about more than one screen.
+
+## Workouts
+
+- A workout is a named list of steps. `steady`: hold `target_w`. `ramp`: interpolate `ramp_from_w` ->
+  `ramp_to_w`. `free`: no ERG target, still records. `Step.watts_at(t)` is the single source of truth for targets.
+- **Targets are absolute watts, not %FTP.**
+- Storage: `workouts/<slug>.json`. Renaming in the builder deletes the old file (`save(old_name=...)`).
+  `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library) except
+  the bundled `ftp-ramp-test.json` and `20-min-sweet-spot.json`.
+- `Workout.ftp_test` flags FTP-test workouts (see FTP below); it is only written to JSON when true.
+
+## Ride lifecycle (`ui/ride_view.py`)
+
+1. `load_workout` creates a fresh `WorkoutRunner` (bias resets to 0).
+2. Connect trainer and (optionally) HR via scan + device picker. Start needs the trainer connected.
+3. **Start** runs a 15 s countdown (cancellable via the Pause/Cancel button), then `recorder.start()`
+   and `runner.start()`.
+4. A 1 Hz `QTimer` calls `_tick`: runner tick (sends ERG target on change), `recorder.tick`, workout bar
+   progress, autosave every `AUTOSAVE_INTERVAL_S`, UI tiles, step caption.
+5. Finish happens automatically at workout end or via the button (guarded by `_finish_done`, so it's
+   idempotent): write FIT, append `RideResult`, delete the autosave, then emit `FinishedRide` to
+   `MainWindow._show_ride_summary`, which shows the summary page and saves the share PNG.
+6. BLE is torn down after finish so the next ride can reconnect.
+
+Behaviours worth preserving:
+- **Sensor staleness:** if no notification for `SENSOR_STALE_S` (5 s), the reading is cleared instead of
+  being recorded as a flat line.
+- **Drops & reconnects:** a trainer drop mid-ride clears bike data, cancels a countdown, and lets the user
+  reconnect; on reconnect `runner.last_target_w = None` forces the ERG target to be re-sent. Drop callbacks
+  fire only for unexpected disconnects, not our own `disconnect()`.
+- **ERG bias:** Up/Down arrows or the Power tile's +/- shift every ERG target by 5 W, clamped to ±100 W
+  (`BIAS_LIMIT_W`), with a 30 W floor on the resulting target.
+- **Keyboard safety:** all buttons use `NoFocus` so Space can't "click" Back mid-workout; Space is
+  pause/resume.
+- "-> Cooldown" jumps to the final step (bail out of a ramp test); Skip step on the last step finishes.
+- Trainer target is clamped to the trainer's supported power range read at connect time.
+
+## Recording & data
+
+- `Recorder` produces speed from `physics.virtual_speed_kph` (power-based, flat road) rather than the
+  trainer's reported speed, which only tracks cadence with a single-ratio setup. Distance integrates that.
+  Watts and HR are real measurements.
+- `Record.step_idx` is the plan step index. FIT laps are one per contiguous step segment; when importing a
+  FIT, `_records_from_fit` sets `step_idx` to the lap *ordinal* (skips make this differ from the plan), and
+  `summary_view.apply_plan_targets` / `_match_laps_to_steps` reconcile it with a workout loosely by duration.
+- Autosave: written atomically (tmp + replace) so a crash mid-write can't corrupt it. A clean finish deletes it.
+- `results.json` is an index/cache; FIT files are the source of truth. `backfill_from_fit_dir` imports FIT
+  files the log doesn't know, so deleting `results.json` is recoverable.
+- When adding a `RideResult` field, give it a default: `ResultsLog.load` does `RideResult(**d)` on old files.
+- File naming: `YYYYMMDD-HHMMSS__<slug>.fit` with a matching `.png` share image.
+
+## Summary / UI conventions
+
+- `SummaryCard` is both the on-screen card and the PNG renderer (`render_image` at `EXPORT_SCALE`); keep them
+  in sync by changing only the card.
+- Stats: normalized power (30 s rolling, 4th-power mean), IF = NP/FTP, TSS from NP/IF/duration.
+- Styling comes from `theme.py` constants and the global `QSS`; per-widget font sizes are set on the widget
+  so the universal selector doesn't override tile sizes. Reuse the palette; don't hard-code colours.
+- Zone colours use `theme.zone_color_for_watts(watts, ftp)` with Coggan thresholds.
+
+## FTP
+
+- FTP is a single global setting (`settings.get_ftp()` / `set_ftp()`, default 200 W), edited on the Settings
+  screen. Workouts don't carry one. It is display/stats only (zone colours, IF/TSS); it never drives the trainer.
+- Each ride snapshots the FTP at start (`RideView._ride_ftp`) and stores it in the FIT `threshold_power`,
+  `RideResult.ftp_w`, and the autosave. Past summaries use `RideResult.ftp_w` -> FIT value
+  (`results.ftp_from_fit`) -> current setting.
+- Workouts marked `ftp_test` get an estimate of 0.75 × best 1-minute power; after the ride
+  `MainWindow._offer_ftp_update` asks Update / Keep current and never changes FTP on its own. The old
+  name regex (`results.is_ftp_test_name`) is only a fallback where the flag is unknown.
+
+## Settings & rides folder
+
+- `QSettings("indoor-trainer", "indoor-trainer")`. Add new settings as a getter/setter with a default in
+  `settings.py` and expose them in `ui/settings_view.py`.
+- The rides folder defaults to `<project>/rides` (gitignored) and can be changed on the Settings screen.
+  `MainWindow._change_rides_dir` switches it live by updating `ride_view.rides_dir`,
+  `rides_view._rides_dir`, and `results_log.path`, then re-runs autosave recovery and FIT backfill. Existing
+  rides aren't moved. Update that method if another component starts caching the folder.
+
+## Conventions
+
+- Match surrounding style. Comments are sparse and explain non-obvious "why" (hardware quirks, UX incidents).
+- ERG only by design: no sim/slope mode.
+- Keep BLE parsing in the `ble/` clients and pure logic (`runner`, `physics`, stats) free of Qt so it stays
+  easy to reason about.
+
+## Known limitations
+
+- The Dock tooltip shows "Python" when launched via `uv run trainer` (name comes from the launching bundle);
+  only the Dock icon is customised. A fix needs a packaged `.app` (py2app/briefcase).
+- Physics constants (mass, CdA, Crr) aren't user-configurable.
+- Changing the rides folder during an active ride sends that ride's files to the new folder.
