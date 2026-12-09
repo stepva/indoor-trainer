@@ -88,6 +88,7 @@ class FtmsClient:
         self._client: BleakClient | None = None
         self._device: BLEDevice | None = None
         self._on_sample: Callable[[BikeSample], None] | None = None
+        self._on_drop: Callable[[], None] | None = None
         self.min_w: int = 0
         self.max_w: int = 1000
         self.connected: bool = False
@@ -105,45 +106,69 @@ class FtmsClient:
         self,
         device: BLEDevice,
         on_sample: Callable[[BikeSample], None],
+        on_drop: Callable[[], None] | None = None,
     ) -> None:
+        """Connect, subscribe to bike data and take ERG control. ``on_drop``
+        fires when the link is lost unexpectedly — not on our own
+        ``disconnect()``."""
+        await self.disconnect()  # release any leftover link before reconnecting
         self._on_sample = on_sample
+        self._on_drop = on_drop
         self._device = device
-        self._client = BleakClient(device)
-        await self._client.connect()
-        self.connected = True
-        log.info("Connected to %s", device.name or device.address)
-
-        # Read supported power range if available (uint16 min, max, increment).
+        client = BleakClient(device, disconnected_callback=self._handle_disconnected)
+        self._client = client
         try:
-            raw = await self._client.read_gatt_char(SUPPORTED_POWER_RANGE)
-            if len(raw) >= 4:
-                lo, hi = struct.unpack_from("<hh", raw, 0)
-                self.min_w, self.max_w = int(lo), int(hi)
-                log.info("Trainer power range: %d–%d W", self.min_w, self.max_w)
-        except Exception as exc:  # noqa: BLE001
-            log.debug("Could not read supported power range: %s", exc)
+            await client.connect()
+            log.info("Connected to %s", device.name or device.address)
 
-        await self._client.start_notify(
-            INDOOR_BIKE_DATA, self._on_indoor_bike_data
-        )
+            # Read supported power range if available (uint16 min, max, increment).
+            try:
+                raw = await client.read_gatt_char(SUPPORTED_POWER_RANGE)
+                if len(raw) >= 4:
+                    lo, hi = struct.unpack_from("<hh", raw, 0)
+                    self.min_w, self.max_w = int(lo), int(hi)
+                    log.info("Trainer power range: %d–%d W", self.min_w, self.max_w)
+            except Exception as exc:  # noqa: BLE001
+                log.debug("Could not read supported power range: %s", exc)
 
-        # Take control of the trainer and tell it the workout is starting.
-        await self._write_cp(bytes([OP_REQUEST_CONTROL]))
-        await asyncio.sleep(0.2)
-        await self._write_cp(bytes([OP_START_RESUME]))
+            await client.start_notify(INDOOR_BIKE_DATA, self._on_indoor_bike_data)
+
+            # Take control of the trainer and tell it the workout is starting.
+            await self._write_cp(bytes([OP_REQUEST_CONTROL]))
+            await asyncio.sleep(0.2)
+            await self._write_cp(bytes([OP_START_RESUME]))
+        except Exception:
+            self._client = None  # not ours any more: its disconnect isn't a drop
+            try:
+                await client.disconnect()
+            except Exception:  # noqa: BLE001
+                pass
+            raise
+        self.connected = True
 
     async def disconnect(self) -> None:
-        if self._client and self._client.is_connected:
-            try:
-                await self._write_cp(bytes([OP_STOP_PAUSE, 0x01]))  # 0x01 = stop
-            except Exception:  # noqa: BLE001
-                pass
-            try:
-                await self._client.stop_notify(INDOOR_BIKE_DATA)
-            except Exception:  # noqa: BLE001
-                pass
-            await self._client.disconnect()
+        # Detach first so the disconnect callback sees an intentional close.
+        client, self._client = self._client, None
         self.connected = False
+        if client and client.is_connected:
+            try:
+                await self._write_cp(bytes([OP_STOP_PAUSE, 0x01]), client)  # 0x01 = stop
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                await client.stop_notify(INDOOR_BIKE_DATA)
+            except Exception:  # noqa: BLE001
+                pass
+            await client.disconnect()
+
+    def _handle_disconnected(self, client: BleakClient) -> None:
+        if client is not self._client or not self.connected:
+            return  # our own disconnect(), a replaced client, or a failed connect
+        self._client = None
+        self.connected = False
+        log.warning("Trainer disconnected")
+        if self._on_drop:
+            self._on_drop()
 
     async def set_target_power(self, watts: int) -> None:
         """Set the ERG-mode target power in whole watts."""
@@ -151,10 +176,11 @@ class FtmsClient:
         payload = bytes([OP_SET_TARGET_POWER]) + struct.pack("<h", clamped)
         await self._write_cp(payload)
 
-    async def _write_cp(self, payload: bytes) -> None:
-        if not self._client:
+    async def _write_cp(self, payload: bytes, client: BleakClient | None = None) -> None:
+        client = client or self._client
+        if not client:
             raise RuntimeError("Not connected")
-        await self._client.write_gatt_char(
+        await client.write_gatt_char(
             FITNESS_MACHINE_CONTROL_POINT, payload, response=True
         )
 

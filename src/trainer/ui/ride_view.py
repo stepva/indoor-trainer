@@ -53,6 +53,10 @@ from .widgets import MetricTile, StepperTile, WorkoutBar, play_system_sound
 
 log = logging.getLogger(__name__)
 
+# No notification from a sensor for this long → treat its reading as gone
+# rather than recording the last value as a flat line.
+SENSOR_STALE_S = 5.0
+
 
 def _slug(s: str) -> str:
     s = re.sub(r"[^A-Za-z0-9]+", "-", s).strip("-").lower()
@@ -104,7 +108,9 @@ class _StatusPill(QFrame):
 
 class RideView(QWidget):
     _bike_sample = Signal(object)
+    _trainer_dropped = Signal()
     _hr_value = Signal(int)
+    _hr_dropped = Signal()
     _state_changed = Signal(str)
     _finished_with = Signal(object)
 
@@ -130,6 +136,8 @@ class RideView(QWidget):
         self.hrm = HrmClient()
         self.recorder = Recorder()
         self.runner: WorkoutRunner | None = None
+        self._last_hr_at: float = 0.0
+        self._last_bike_at: float = 0.0
 
         self._timer = QTimer(self)
         self._timer.setInterval(1000)
@@ -144,7 +152,9 @@ class RideView(QWidget):
         self._build_ui()
 
         self._bike_sample.connect(self._on_bike_sample)
+        self._trainer_dropped.connect(self._on_trainer_dropped)
         self._hr_value.connect(self._on_hr)
+        self._hr_dropped.connect(self._on_hr_dropped)
         self._state_changed.connect(self.status.setText)
         self._finished_with.connect(self._show_finished_dialog)
 
@@ -338,9 +348,17 @@ class RideView(QWidget):
     # ---- BLE: trainer ---------------------------------------------------
 
     def _connect_trainer_clicked(self) -> None:
+        self.connect_trainer_btn.setEnabled(False)  # one scan at a time
         asyncio.ensure_future(self._connect_trainer())
 
     async def _connect_trainer(self) -> None:
+        try:
+            await self._scan_and_connect_trainer()
+        finally:
+            self._show_trainer_connected(self.ftms.connected)
+            self._refresh_buttons()
+
+    async def _scan_and_connect_trainer(self) -> None:
         self.status.setText("Scanning for FTMS trainers…")
         try:
             devices = await FtmsClient.scan(timeout=6.0)
@@ -357,23 +375,57 @@ class RideView(QWidget):
             return
         self.status.setText(f"Connecting to {device.name or device.address}…")
         try:
-            await self.ftms.connect(device, on_sample=self._bike_sample.emit)
+            await self.ftms.connect(
+                device, on_sample=self._bike_sample.emit, on_drop=self._trainer_dropped.emit
+            )
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "Connect failed", str(exc))
             self.status.setText("Connection failed.")
             return
-        self.status.setText(f"Trainer ready · power range {self.ftms.min_w}–{self.ftms.max_w} W.")
-        self.connect_trainer_btn.setText("Trainer ✓")
-        self.connect_trainer_btn.setEnabled(False)
-        self.trainer_pill.set_connected(True)
+        if self.runner and self.runner.state in (State.RUNNING, State.PAUSED):
+            # Mid-ride reconnect: the trainer lost its ERG target, so make the
+            # next tick send it again (resume() does the same when paused).
+            self.runner.last_target_w = None
+            self.status.setText("Trainer reconnected · ERG target restored.")
+        else:
+            self.status.setText(
+                f"Trainer ready · power range {self.ftms.min_w}–{self.ftms.max_w} W."
+            )
+
+    def _show_trainer_connected(self, ok: bool) -> None:
+        self.trainer_pill.set_connected(ok)
+        self.connect_trainer_btn.setText("Trainer ✓" if ok else "Connect trainer")
+        self.connect_trainer_btn.setEnabled(not ok)
+
+    def _on_trainer_dropped(self) -> None:
+        self._clear_bike()
+        self._show_trainer_connected(False)
+        if self._in_countdown:
+            self._cancel_countdown()  # don't start a workout with no trainer
         self._refresh_buttons()
+        self.status.setText(
+            "Trainer disconnected · click Connect trainer to reconnect (Space pauses)."
+        )
+
+    def _clear_bike(self) -> None:
+        self.recorder.last_power = None
+        self.recorder.last_cadence = None
+        self.t_power.set_value("—")
+        self.t_cadence.set_value("—")
 
     # ---- BLE: HR --------------------------------------------------------
 
     def _connect_hr_clicked(self) -> None:
+        self.connect_hr_btn.setEnabled(False)  # one scan at a time
         asyncio.ensure_future(self._connect_hr())
 
     async def _connect_hr(self) -> None:
+        try:
+            await self._scan_and_connect_hr()
+        finally:
+            self._show_hr_connected(self.hrm.connected)
+
+    async def _scan_and_connect_hr(self) -> None:
         self.status.setText("Scanning for HR devices (put your watch into Broadcast HR)…")
         try:
             devices = await HrmClient.scan(timeout=8.0)
@@ -387,14 +439,27 @@ class RideView(QWidget):
         if device is None:
             return
         try:
-            await self.hrm.connect(device, on_hr=self._hr_value.emit)
+            await self.hrm.connect(
+                device, on_hr=self._hr_value.emit, on_drop=self._hr_dropped.emit
+            )
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "HR connect failed", str(exc))
             return
-        self.connect_hr_btn.setText("HR ✓")
-        self.connect_hr_btn.setEnabled(False)
-        self.hr_pill.set_connected(True)
         self.status.setText("HR connected.")
+
+    def _show_hr_connected(self, ok: bool) -> None:
+        self.hr_pill.set_connected(ok)
+        self.connect_hr_btn.setText("HR ✓" if ok else "Connect HR")
+        self.connect_hr_btn.setEnabled(not ok)
+
+    def _on_hr_dropped(self) -> None:
+        self._clear_hr()
+        self._show_hr_connected(False)
+        self.status.setText("HR sensor disconnected · click Connect HR to reconnect.")
+
+    def _clear_hr(self) -> None:
+        self.recorder.last_hr = None
+        self.t_hr.set_value("—")
 
     async def _pick_device(self, title: str, devices: list[BLEDevice]) -> BLEDevice | None:
         labels = [f"{d.name or '(unnamed)'}  ·  {d.address}" for d in devices]
@@ -575,6 +640,10 @@ class RideView(QWidget):
             await self.hrm.disconnect()
         except Exception:  # noqa: BLE001
             pass
+        # So the next ride can connect again.
+        self._show_trainer_connected(False)
+        self._show_hr_connected(False)
+        self._refresh_buttons()
 
     def _show_finished_dialog(self, payload: FinishedRide | None) -> None:
         if payload is None:
@@ -613,6 +682,13 @@ class RideView(QWidget):
     def _tick(self) -> None:
         if not self.runner:
             return
+        now = time.monotonic()
+        if self.recorder.last_hr is not None and now - self._last_hr_at > SENSOR_STALE_S:
+            self._clear_hr()
+        if (
+            self.recorder.last_power is not None or self.recorder.last_cadence is not None
+        ) and now - self._last_bike_at > SENSOR_STALE_S:
+            self._clear_bike()
         if self.runner.state == State.RUNNING:
             result = self.runner.tick()
             self.recorder.current_step_idx = self.runner.step_idx
@@ -672,6 +748,7 @@ class RideView(QWidget):
     # ---- BLE callbacks (signals) ---------------------------------------
 
     def _on_bike_sample(self, sample: BikeSample) -> None:
+        self._last_bike_at = time.monotonic()
         if sample.power_w is not None:
             self.recorder.last_power = sample.power_w
         if sample.cadence_rpm is not None:
@@ -681,6 +758,7 @@ class RideView(QWidget):
 
     def _on_hr(self, bpm: int) -> None:
         self.recorder.last_hr = bpm
+        self._last_hr_at = time.monotonic()
 
     # ---- back -----------------------------------------------------------
 
