@@ -8,6 +8,9 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
 ## Run / develop
 
 - `uv sync`, then `uv run trainer` (entry point `trainer.app:main`). Python >=3.11.
+- `uv run trainer-dev` (`trainer.dev`, needs the `dev` group's `watchfiles`) restarts the app on saved `.py`
+  changes under `src/`; Cmd+R restarts on demand (exit code 75, enabled by the `TRAINER_DEV` env var in
+  `MainWindow._setup_dev_mode`). Normal runs are unaffected.
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
 - No test suite or linter config. Verify with a headless smoke test, constructing what you touched:
   `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. If it touches `QSettings`, redirect them to a temp

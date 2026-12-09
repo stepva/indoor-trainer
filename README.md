@@ -18,6 +18,16 @@ uv run trainer
 On first launch macOS will ask for **Bluetooth** permission for the Python
 process — allow it (System Settings → Privacy & Security → Bluetooth).
 
+### Developing
+
+```bash
+uv run trainer-dev
+```
+
+Restarts the app whenever you save a `.py` file under `src/`. **Cmd+R** in the app restarts it on
+demand, and closing the window stops the launcher. The trainer and HR sensor need reconnecting after each restart, so avoid
+editing mid-ride.
+
 ## Workflow
 
 1. **Library tab**: pick a workout (a few examples are seeded) or click **New…** to build one.

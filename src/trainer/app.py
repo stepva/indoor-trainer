@@ -85,6 +85,11 @@ def main() -> None:
     with loop:
         loop.run_forever()
 
+    if app.property("dev_restart"):
+        from .dev import RESTART_EXIT_CODE
+
+        sys.exit(RESTART_EXIT_CODE)
+
 
 if __name__ == "__main__":
     main()

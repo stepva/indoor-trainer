@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QStackedWidget
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget
 
 from .. import settings
 from ..recording.autosave import recover_autosaves
@@ -81,6 +83,18 @@ class MainWindow(QMainWindow):
 
         self._builder_view: WorkoutBuilderView | None = None
         self._show_library()
+        if os.environ.get("TRAINER_DEV"):
+            self._setup_dev_mode()
+
+    # ---- dev mode (uv run trainer-dev) ---------------------------------
+
+    def _setup_dev_mode(self) -> None:
+        def restart() -> None:
+            app = QApplication.instance()
+            app.setProperty("dev_restart", True)
+            app.quit()
+
+        QShortcut(QKeySequence("Ctrl+R"), self, activated=restart)
 
     def _show_library(self) -> None:
         self.library_view.refresh()
