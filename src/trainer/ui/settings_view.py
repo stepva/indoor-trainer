@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Callable
 
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -71,6 +72,21 @@ class SettingsView(QWidget):
         ftp_row.addWidget(self.ftp_spin)
         ftp_row.addStretch(1)
         root.addLayout(ftp_row)
+
+        hr_heading = QLabel("Heart rate")
+        hr_heading.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
+        )
+        root.addWidget(hr_heading)
+        self.show_hr_check = QCheckBox("Show heart rate (connect button and tile)")
+        self.show_hr_check.setChecked(settings.get_show_hr())
+        self.show_hr_check.toggled.connect(settings.set_show_hr)
+        root.addWidget(self.show_hr_check)
+        hr_hint = QLabel("Turn off if you ride without a heart rate monitor.")
+        hr_hint.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+        )
+        root.addWidget(hr_hint)
 
         heading = QLabel("Rides folder")
         heading.setStyleSheet(

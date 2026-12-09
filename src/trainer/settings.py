@@ -12,6 +12,7 @@ DEFAULT_FTP_W = 200
 
 _RIDES_DIR_KEY = "rides_dir"
 _FTP_KEY = "ftp_w"
+_SHOW_HR_KEY = "show_hr"
 _TRAINER_ADDR_KEY = "trainer_address"
 _TRAINER_NAME_KEY = "trainer_name"
 
@@ -66,4 +67,14 @@ def clear_trainer() -> None:
     s = _store()
     s.remove(_TRAINER_ADDR_KEY)
     s.remove(_TRAINER_NAME_KEY)
+    s.sync()
+
+
+def get_show_hr() -> bool:
+    return _store().value(_SHOW_HR_KEY, True, type=bool)
+
+
+def set_show_hr(show: bool) -> None:
+    s = _store()
+    s.setValue(_SHOW_HR_KEY, bool(show))
     s.sync()

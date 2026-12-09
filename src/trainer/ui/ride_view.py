@@ -339,9 +339,16 @@ class RideView(QWidget):
         self.workout_bar.set_workout(w)
         self._autosave_path = None
         self._finish_done = False
+        self._apply_hr_visibility()
         self._refresh_buttons()
         self._update_step_caption()
         self._reset_tile_values()
+
+    def _apply_hr_visibility(self) -> None:
+        # Keep a live sensor visible even if the setting was turned off mid-ride.
+        show = settings.get_show_hr() or self.hrm.connected
+        self.connect_hr_btn.setVisible(show)
+        self.t_hr.setVisible(show)
 
     def _reset_tile_values(self) -> None:
         for t in (self.t_power, self.t_hr, self.t_cadence, self.t_block, self.t_elapsed):
