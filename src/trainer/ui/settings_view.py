@@ -101,9 +101,52 @@ class SettingsView(QWidget):
         self.reset_btn.clicked.connect(lambda *_: self._on_changed(None))
         row.addWidget(self.reset_btn)
         root.addLayout(row)
+
+        trainer_heading = QLabel("Trainer")
+        trainer_heading.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
+        )
+        root.addWidget(trainer_heading)
+        trainer_hint = QLabel(
+            "The last trainer you connected to is remembered. When it is found "
+            "during a scan, Connect trainer joins it without asking."
+        )
+        trainer_hint.setWordWrap(True)
+        trainer_hint.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+        )
+        root.addWidget(trainer_hint)
+        trainer_row = QHBoxLayout()
+        self.trainer_label = QLabel()
+        self.trainer_label.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 13px; background: transparent;"
+        )
+        trainer_row.addWidget(self.trainer_label, 1)
+        self.forget_btn = QPushButton("Forget")
+        self.forget_btn.clicked.connect(self._forget_trainer)
+        trainer_row.addWidget(self.forget_btn)
+        root.addLayout(trainer_row)
         root.addStretch(1)
 
         self.set_rides_dir(rides_dir)
+        self._refresh_trainer()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        self._refresh_trainer()
+        super().showEvent(event)
+
+    def _refresh_trainer(self) -> None:
+        saved = settings.get_trainer()
+        if saved:
+            address, name = saved
+            self.trainer_label.setText(name or address)
+        else:
+            self.trainer_label.setText("None remembered")
+        self.forget_btn.setEnabled(saved is not None)
+
+    def _forget_trainer(self) -> None:
+        settings.clear_trainer()
+        self._refresh_trainer()
 
     def set_ftp(self, watts: int) -> None:
         self.ftp_spin.setValue(watts)

@@ -379,7 +379,12 @@ class RideView(QWidget):
             QMessageBox.information(self, "No trainers", "No FTMS devices were found.")
             self.status.setText("No trainers found.")
             return
-        device = await self._pick_device("Pick trainer", devices)
+        device = None
+        saved = settings.get_trainer()
+        if saved:
+            device = next((d for d in devices if d.address == saved[0]), None)
+        if device is None:
+            device = await self._pick_device("Pick trainer", devices)
         if device is None:
             self.status.setText("Cancelled.")
             return
@@ -392,6 +397,7 @@ class RideView(QWidget):
             QMessageBox.critical(self, "Connect failed", str(exc))
             self.status.setText("Connection failed.")
             return
+        settings.set_trainer(device.address, device.name or "")
         play_system_sound("Ping")
         if self.runner and self.runner.state in (State.RUNNING, State.PAUSED):
             # Mid-ride reconnect: the trainer lost its ERG target, so make the

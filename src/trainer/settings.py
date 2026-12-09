@@ -12,6 +12,8 @@ DEFAULT_FTP_W = 200
 
 _RIDES_DIR_KEY = "rides_dir"
 _FTP_KEY = "ftp_w"
+_TRAINER_ADDR_KEY = "trainer_address"
+_TRAINER_NAME_KEY = "trainer_name"
 
 
 def _store() -> QSettings:
@@ -41,4 +43,27 @@ def get_ftp() -> int:
 def set_ftp(watts: int) -> None:
     s = _store()
     s.setValue(_FTP_KEY, int(watts))
+    s.sync()
+
+
+def get_trainer() -> tuple[str, str] | None:
+    """The remembered trainer as (address, name), or None."""
+    s = _store()
+    address = s.value(_TRAINER_ADDR_KEY, "", type=str)
+    if not address:
+        return None
+    return address, s.value(_TRAINER_NAME_KEY, "", type=str)
+
+
+def set_trainer(address: str, name: str) -> None:
+    s = _store()
+    s.setValue(_TRAINER_ADDR_KEY, address)
+    s.setValue(_TRAINER_NAME_KEY, name or "")
+    s.sync()
+
+
+def clear_trainer() -> None:
+    s = _store()
+    s.remove(_TRAINER_ADDR_KEY)
+    s.remove(_TRAINER_NAME_KEY)
     s.sync()
