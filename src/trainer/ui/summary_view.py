@@ -110,6 +110,7 @@ def compute_stats(
     started_at_unix: float,
     records: list[Record],
     ftp_w: int | None,
+    ftp_test: bool | None = None,
 ) -> SummaryStats:
     powers = [float(r.power_w) for r in records if r.power_w is not None]
     hrs = [r.hr_bpm for r in records if r.hr_bpm is not None]
@@ -122,7 +123,9 @@ def compute_stats(
         tss = duration_s * np_w * intensity / (ftp_w * 3600.0) * 100.0
     best1 = best_rolling_power_w(records)
     ftp_est = None
-    if best1 is not None and is_ftp_test_name(workout_name):
+    if ftp_test is None:
+        ftp_test = is_ftp_test_name(workout_name)
+    if best1 is not None and ftp_test:
         ftp_est = int(round(best1 * 0.75))
     return SummaryStats(
         workout_name=workout_name,

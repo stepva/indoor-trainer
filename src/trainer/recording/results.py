@@ -1,8 +1,9 @@
 """Ride results: post-ride summary stats and a small on-disk history log.
 
 The log is one JSON file (`results.json` in the rides dir) holding a list of
-RideResult dicts, newest last. FTP is estimated only for rides whose workout
-name looks like an FTP/ramp test, using the ramp-test convention:
+RideResult dicts, newest last. FTP is estimated only for rides of workouts
+flagged `ftp_test` (older files without the flag fall back to the name looking
+like an FTP/ramp test), using the ramp-test convention:
 FTP = 0.75 x best 1-minute power.
 """
 from __future__ import annotations
@@ -47,14 +48,24 @@ class RideResult:
     best_1min_w: int | None
     ftp_estimate_w: int | None  # FTP/ramp tests only: 0.75 x best 1 min
     fit_file: str | None = None  # basename of the FIT in the rides dir
+    ftp_w: int | None = None  # FTP setting in force when the ride was recorded
 
 
-def summarize(workout_name: str, started_at_unix: float, records: list[Record]) -> RideResult:
+def summarize(
+    workout_name: str,
+    started_at_unix: float,
+    records: list[Record],
+    *,
+    ftp_test: bool | None = None,
+    ftp_w: int | None = None,
+) -> RideResult:
     powers = [r.power_w for r in records if r.power_w is not None]
     hrs = [r.hr_bpm for r in records if r.hr_bpm is not None]
     best1 = best_rolling_power_w(records)
+    if ftp_test is None:
+        ftp_test = is_ftp_test_name(workout_name)
     ftp = None
-    if best1 is not None and is_ftp_test_name(workout_name):
+    if best1 is not None and ftp_test:
         ftp = int(round(best1 * 0.75))
     return RideResult(
         started_at_unix=started_at_unix,
@@ -65,6 +76,7 @@ def summarize(workout_name: str, started_at_unix: float, records: list[Record]) 
         avg_hr_bpm=int(round(sum(hrs) / len(hrs))) if hrs else None,
         best_1min_w=best1,
         ftp_estimate_w=ftp,
+        ftp_w=ftp_w,
     )
 
 
@@ -151,6 +163,21 @@ def _records_from_fit(path: Path) -> tuple[list[Record], float]:
                 rec.step_idx = ordinal
                 break
     return records, start_ms / 1000.0
+
+
+def ftp_from_fit(path: Path) -> int | None:
+    """The FTP recorded in a FIT file's session message, if any."""
+    from fit_tool.fit_file import FitFile
+    from fit_tool.profile.messages.session_message import SessionMessage
+
+    try:
+        for frame in FitFile.from_file(str(path)).records:
+            msg = frame.message
+            if isinstance(msg, SessionMessage) and msg.threshold_power:
+                return int(msg.threshold_power)
+    except Exception:  # noqa: BLE001
+        log.warning("Could not read FTP from %s", path.name)
+    return None
 
 
 def _name_from_fit_filename(filename: str) -> str:

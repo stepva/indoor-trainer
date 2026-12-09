@@ -40,12 +40,14 @@ def write_autosave(
     *,
     workout_name: str,
     ftp_w: int | None,
+    ftp_test: bool = False,
     started_at_unix: float,
     records: list[Record],
 ) -> None:
     payload = {
         "workout_name": workout_name,
         "ftp_w": ftp_w,
+        "ftp_test": ftp_test,
         "started_at_unix": started_at_unix,
         "records": [asdict(r) for r in records],
     }
@@ -82,11 +84,18 @@ def recover_autosaves(rides_dir: Path, results_log: ResultsLog) -> list[Path]:
             if not out.exists():
                 write_fit(
                     out_path=out,
-                    workout=Workout(name=name, ftp_w=data.get("ftp_w")),
+                    workout=Workout(name=name),
                     started_at_unix=started,
                     records=records,
+                    ftp_w=data.get("ftp_w"),
                 )
-            result = summarize(name, started, records)
+            result = summarize(
+                name,
+                started,
+                records,
+                ftp_test=data.get("ftp_test"),
+                ftp_w=data.get("ftp_w"),
+            )
             result.fit_file = out.name
             known = {r.fit_file for r in results_log.load() if r.fit_file}
             if out.name not in known:

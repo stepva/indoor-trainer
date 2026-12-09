@@ -37,7 +37,7 @@ class Step:
 @dataclass
 class Workout:
     name: str = "New Workout"
-    ftp_w: int | None = None
+    ftp_test: bool = False  # finishing this workout offers to update the FTP setting
     steps: list[Step] = field(default_factory=list)
 
     @property
@@ -45,12 +45,15 @@ class Workout:
         return sum(s.duration_s for s in self.steps)
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        if not d["ftp_test"]:
+            del d["ftp_test"]
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "Workout":
         return cls(
             name=d.get("name", "Untitled"),
-            ftp_w=d.get("ftp_w"),
+            ftp_test=bool(d.get("ftp_test", False)),
             steps=[Step(**s) for s in d.get("steps", [])],
         )

@@ -5,6 +5,7 @@ from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -12,7 +13,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -90,17 +90,12 @@ class WorkoutBuilderView(QWidget):
         self.name_edit.setMinimumHeight(34)
         nbl.addWidget(self.name_edit)
         nh.addLayout(nbl, 3)
-        ftpl = QVBoxLayout()
-        ftpl.setSpacing(4)
-        ftpl.addWidget(_section_label("FTP (W)"))
-        self.ftp_spin = QSpinBox()
-        self.ftp_spin.setRange(0, 600)
-        self.ftp_spin.setValue(workout.ftp_w or 0)
-        self.ftp_spin.setSpecialValueText("—")
-        self.ftp_spin.setMinimumHeight(34)
-        self.ftp_spin.valueChanged.connect(lambda *_: self._refresh_preview())
-        ftpl.addWidget(self.ftp_spin)
-        nh.addLayout(ftpl, 1)
+        self.ftp_test_check = QCheckBox("FTP test")
+        self.ftp_test_check.setToolTip(
+            "After this workout, offer to update your FTP from the best 1 minute"
+        )
+        self.ftp_test_check.setChecked(workout.ftp_test)
+        nh.addWidget(self.ftp_test_check, 0, Qt.AlignBottom)
         root.addWidget(name_card)
 
         # Live workout preview
@@ -228,18 +223,17 @@ class WorkoutBuilderView(QWidget):
         steps = [self._row_to_step(i) for i in range(self.table.rowCount())]
         return Workout(
             name=self.name_edit.text().strip() or "Untitled",
-            ftp_w=self.ftp_spin.value() or None,
+            ftp_test=self.ftp_test_check.isChecked(),
             steps=steps,
         )
 
     def _refresh_preview(self) -> None:
         wk = self._current_workout()
-        self.preview.set_workout(wk, ftp=wk.ftp_w)
+        self.preview.set_workout(wk)
         secs = wk.total_duration_s
         n = len(wk.steps)
         self.total_label.setText(
             f"Total: {secs // 60} min {secs % 60:02d} s  ·  {n} steps"
-            + (f"  ·  FTP {wk.ftp_w} W" if wk.ftp_w else "")
         )
 
     def _save(self) -> None:

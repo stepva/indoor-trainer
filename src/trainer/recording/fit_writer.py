@@ -33,6 +33,7 @@ def write_fit(
     workout: Workout,
     started_at_unix: float,
     records: list[Record],
+    ftp_w: int | None = None,
 ) -> Path:
     """Build and write a FIT activity file with per-step laps."""
     builder = FitFileBuilder(auto_define=True)
@@ -132,6 +133,8 @@ def write_fit(
             sess.max_heart_rate = int(max(hrs))
         if cads:
             sess.avg_cadence = int(sum(cads) / len(cads))
+        if ftp_w:
+            sess.threshold_power = int(ftp_w)
         sess.first_lap_index = 0
         sess.num_laps = len(boundaries)
         builder.add(sess)

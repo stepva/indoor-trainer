@@ -8,7 +8,10 @@ from PySide6.QtCore import QSettings
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RIDES_DIR = PROJECT_ROOT / "rides"
 
+DEFAULT_FTP_W = 200
+
 _RIDES_DIR_KEY = "rides_dir"
+_FTP_KEY = "ftp_w"
 
 
 def _store() -> QSettings:
@@ -27,4 +30,15 @@ def set_rides_dir(path: Path | None) -> None:
         s.remove(_RIDES_DIR_KEY)
     else:
         s.setValue(_RIDES_DIR_KEY, str(path))
+    s.sync()
+
+
+def get_ftp() -> int:
+    value = _store().value(_FTP_KEY, DEFAULT_FTP_W, type=int)
+    return value if value > 0 else DEFAULT_FTP_W
+
+
+def set_ftp(watts: int) -> None:
+    s = _store()
+    s.setValue(_FTP_KEY, int(watts))
     s.sync()

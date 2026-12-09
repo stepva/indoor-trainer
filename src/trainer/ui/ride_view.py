@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import settings
 from ..ble.ftms import BikeSample, FtmsClient
 from ..ble.hrm import HrmClient
 from ..recording.autosave import (
@@ -130,6 +131,7 @@ class RideView(QWidget):
         self._last_result: RideResult | None = None
         self._autosave_path: Path | None = None
         self._finish_done = False
+        self._ride_ftp: int | None = None  # FTP snapshot taken when the ride starts
 
         self.workout: Workout | None = None
         self.ftms = FtmsClient()
@@ -315,7 +317,8 @@ class RideView(QWidget):
         self.subtitle.setText(f"{mins} min · {len(w.steps)} steps")
         self.runner = WorkoutRunner(w, self._set_target_async)
         self.t_power.set_unit("watts")  # fresh runner → bias back to 0
-        self.workout_bar.set_workout(w, ftp=w.ftp_w)
+        self._ride_ftp = None
+        self.workout_bar.set_workout(w)
         self._autosave_path = None
         self._finish_done = False
         self._refresh_buttons()
@@ -504,6 +507,8 @@ class RideView(QWidget):
         # Countdown finished — start the workout for real.
         self._countdown_timer.stop()
         self.metrics_stack.setCurrentIndex(0)
+        self._ride_ftp = settings.get_ftp()
+        self.workout_bar.set_workout(self.workout, ftp=self._ride_ftp)
         self.recorder.start()
         self.runner.start()
         self.recorder.current_step_idx = self.runner.step_idx
@@ -572,7 +577,8 @@ class RideView(QWidget):
             write_autosave(
                 self._autosave_path,
                 workout_name=self.workout.name,
-                ftp_w=self.workout.ftp_w,
+                ftp_w=self._ride_ftp,
+                ftp_test=self.workout.ftp_test,
                 started_at_unix=self.recorder.started_at_unix,
                 records=self.recorder.records,
             )
@@ -593,7 +599,11 @@ class RideView(QWidget):
         self._last_result = None
         if self.recorder.records and self.workout:
             self._last_result = summarize(
-                self.workout.name, self.recorder.started_at_unix, self.recorder.records
+                self.workout.name,
+                self.recorder.started_at_unix,
+                self.recorder.records,
+                ftp_test=self.workout.ftp_test,
+                ftp_w=self._ride_ftp,
             )
             ts = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.recorder.started_at_unix))
             base = f"{ts}__{_slug(self.workout.name)}"
@@ -604,6 +614,7 @@ class RideView(QWidget):
                     workout=self.workout,
                     started_at_unix=self.recorder.started_at_unix,
                     records=self.recorder.records,
+                    ftp_w=self._ride_ftp,
                 )
             except Exception as exc:  # noqa: BLE001
                 log.exception("FIT write failed")
@@ -617,7 +628,8 @@ class RideView(QWidget):
                 self.workout.name,
                 self.recorder.started_at_unix,
                 self.recorder.records,
-                self.workout.ftp_w,
+                self._ride_ftp,
+                self.workout.ftp_test,
             )
             payload = FinishedRide(
                 workout=self.workout,
@@ -715,7 +727,7 @@ class RideView(QWidget):
             self.t_power.set_value(str(r.last_power))
             self.t_power.set_accent(
                 theme.zone_color_for_watts(
-                    r.last_power, self.workout.ftp_w if self.workout else None
+                    r.last_power, self._ride_ftp or settings.get_ftp()
                 ).name()
             )
         if r.last_cadence is not None:

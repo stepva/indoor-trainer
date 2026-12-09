@@ -1,6 +1,6 @@
 {
   "name": "FTP Ramp Test",
-  "ftp_w": 274,
+  "ftp_test": true,
   "steps": [
     {
       "kind": "ramp",

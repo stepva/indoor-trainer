@@ -18,6 +18,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
+from .. import settings
 from . import theme
 
 
@@ -289,7 +290,7 @@ class WorkoutBar(QWidget):
         self._ftp: int | None = None
 
     def set_workout(self, workout, ftp: int | None = None) -> None:
-        self._ftp = ftp or workout.ftp_w
+        self._ftp = ftp or settings.get_ftp()
         self._segments, self._total_s, peak = build_profile_segments(workout, self._ftp)
         self._max_w = max(peak, 1)
         self._progress_s = 0.0

@@ -9,10 +9,12 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
+from .. import settings
 from ..settings import DEFAULT_RIDES_DIR
 from . import theme
 
@@ -44,6 +46,31 @@ class SettingsView(QWidget):
         header.addWidget(title)
         header.addStretch(1)
         root.addLayout(header)
+
+        ftp_heading = QLabel("FTP")
+        ftp_heading.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
+        )
+        root.addWidget(ftp_heading)
+        ftp_hint = QLabel(
+            "Used for zone colours and TSS/IF. Rides record the FTP they were done at. "
+            "Workouts marked as an FTP test offer to update this when they finish."
+        )
+        ftp_hint.setWordWrap(True)
+        ftp_hint.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+        )
+        root.addWidget(ftp_hint)
+        ftp_row = QHBoxLayout()
+        self.ftp_spin = QSpinBox()
+        self.ftp_spin.setRange(50, 600)
+        self.ftp_spin.setSuffix(" W")
+        self.ftp_spin.setMinimumHeight(34)
+        self.ftp_spin.setValue(settings.get_ftp())
+        self.ftp_spin.valueChanged.connect(settings.set_ftp)
+        ftp_row.addWidget(self.ftp_spin)
+        ftp_row.addStretch(1)
+        root.addLayout(ftp_row)
 
         heading = QLabel("Rides folder")
         heading.setStyleSheet(
@@ -77,6 +104,9 @@ class SettingsView(QWidget):
         root.addStretch(1)
 
         self.set_rides_dir(rides_dir)
+
+    def set_ftp(self, watts: int) -> None:
+        self.ftp_spin.setValue(watts)
 
     def set_rides_dir(self, path: Path) -> None:
         self.path_label.setText(str(path))

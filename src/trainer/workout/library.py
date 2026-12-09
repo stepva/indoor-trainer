@@ -55,7 +55,6 @@ class WorkoutLibrary:
         examples = [
             Workout(
                 name="20 min Sweet Spot",
-                ftp_w=200,
                 steps=[
                     steady("Warmup", 5 * 60, 110),
                     steady("Sweet Spot", 20 * 60, 180),
@@ -64,7 +63,6 @@ class WorkoutLibrary:
             ),
             Workout(
                 name="4x4 VO2",
-                ftp_w=200,
                 steps=[
                     steady("Warmup", 10 * 60, 110),
                     *[
@@ -80,7 +78,6 @@ class WorkoutLibrary:
             ),
             Workout(
                 name="Endurance 45",
-                ftp_w=200,
                 steps=[
                     steady("Warmup", 5 * 60, 110),
                     steady("Endurance", 35 * 60, 140),

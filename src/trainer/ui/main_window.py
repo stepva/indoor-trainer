@@ -13,6 +13,7 @@ from ..recording.results import (
     RideResult,
     _records_from_fit,
     backfill_from_fit_dir,
+    ftp_from_fit,
 )
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
@@ -145,6 +146,26 @@ class MainWindow(QMainWindow):
             write_png=True,
         )
         self.stack.setCurrentWidget(self.summary_view)
+        self._offer_ftp_update(ride)
+
+    def _offer_ftp_update(self, ride: FinishedRide) -> None:
+        """After an FTP test, offer to adopt the estimated FTP as the setting."""
+        estimate = ride.stats.ftp_estimate_w
+        if not ride.workout.ftp_test or estimate is None:
+            return
+        current = settings.get_ftp()
+        box = QMessageBox(self)
+        box.setWindowTitle("Update FTP?")
+        box.setText(
+            f"Estimated FTP: {estimate} W (0.75 × best 1 min).\n"
+            f"Your current FTP is {current} W."
+        )
+        update = box.addButton("Update FTP", QMessageBox.AcceptRole)
+        box.addButton("Keep current", QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is update:
+            settings.set_ftp(estimate)
+            self.settings_view.set_ftp(estimate)
 
     def _open_past_summary(self, result: RideResult) -> None:
         """Rebuild the summary page (and share PNG) for a past ride's FIT file."""
@@ -168,7 +189,8 @@ class MainWindow(QMainWindow):
             result.workout_name,
             result.started_at_unix,
             records,
-            workout.ftp_w if workout else None,
+            result.ftp_w or ftp_from_fit(fit_path) or settings.get_ftp(),
+            workout.ftp_test if workout else None,
         )
         self.summary_view.show_ride(
             workout,

@@ -44,7 +44,7 @@ class _WorkoutRow(QFrame):
         # Thumbnail preview of the workout shape
         thumb = WorkoutBar()
         thumb.setFixedSize(280, 84)
-        thumb.set_workout(workout, ftp=workout.ftp_w)
+        thumb.set_workout(workout)
         h.addWidget(thumb)
 
         # Text column
@@ -57,8 +57,8 @@ class _WorkoutRow(QFrame):
         mins = workout.total_duration_s // 60
         secs = workout.total_duration_s % 60
         meta_bits = [f"{mins} min" + (f" {secs}s" if secs else ""), f"{len(workout.steps)} steps"]
-        if workout.ftp_w:
-            meta_bits.append(f"FTP {workout.ftp_w} W")
+        if workout.ftp_test:
+            meta_bits.append("FTP test")
         meta = QLabel("  ·  ".join(meta_bits))
         meta.setStyleSheet(
             f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
