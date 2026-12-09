@@ -7,6 +7,7 @@ exact same drawing at different scales.
 Layout (top -> bottom; no header — name/date live on the Strava activity):
   • Chart: planned structure in zone colors + actual power & HR traces
   • 5 stat tiles: time · distance · avg power · cadence · avg HR
+    (no HR recorded → the HR tile is dropped and the other 4 are centered)
   • Footer strip: NP · IF · TSS · work kJ · best 1' · max HR
 """
 from __future__ import annotations
@@ -471,6 +472,9 @@ class SummaryCard(QWidget):
 
         # Legend, top-right inside the chart.
         lx = inner.right() - 148
+        if len(hr_pts) <= 2:
+            # No HR entry: slide "power" right so it ends where "heart rate" would.
+            lx += (87 + fm.horizontalAdvance("heart rate")) - (21 + fm.horizontalAdvance("power"))
         ly = inner.top() + 4
         p.setPen(QPen(QColor(255, 255, 255, 235), 2))
         p.drawLine(QPointF(lx, ly + 5), QPointF(lx + 16, ly + 5))
@@ -496,13 +500,19 @@ class SummaryCard(QWidget):
              theme.ACCENT_POWER),
             ("Cadence", str(s.avg_cadence_rpm) if s.avg_cadence_rpm is not None else "—", "rpm",
              theme.ACCENT_CADENCE),
-            ("Avg HR", str(s.avg_hr_bpm) if s.avg_hr_bpm is not None else "—", "bpm",
-             theme.ACCENT_HR),
         ]
+        # A ride with no HR at all (no strap/watch) drops the tile instead of
+        # showing an empty "—".
+        if s.avg_hr_bpm is not None:
+            tiles.append(("Avg HR", str(s.avg_hr_bpm), "bpm", theme.ACCENT_HR))
+        # Tiles keep their 5-across size; a shorter row is centered.
+        slots = 5
         gap = 10.0
-        tw = (r.width() - gap * (len(tiles) - 1)) / len(tiles)
+        tw = (r.width() - gap * (slots - 1)) / slots
+        row_w = len(tiles) * tw + (len(tiles) - 1) * gap
+        x0 = r.left() + (r.width() - row_w) / 2
         for i, (label, value, unit, accent) in enumerate(tiles):
-            tile = QRectF(r.left() + i * (tw + gap), r.top(), tw, r.height())
+            tile = QRectF(x0 + i * (tw + gap), r.top(), tw, r.height())
             self._paint_tile(p, tile, label, value, unit, accent)
 
     def _paint_tile(
