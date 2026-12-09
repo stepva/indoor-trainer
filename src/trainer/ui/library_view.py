@@ -112,6 +112,11 @@ class LibraryView(QWidget):
         )
         header.addWidget(title)
         header.addStretch(1)
+        reload_btn = QPushButton("↻ Reload")
+        reload_btn.setMinimumHeight(36)
+        reload_btn.setToolTip("Re-read the workouts folder")
+        reload_btn.clicked.connect(lambda *_: self.refresh())
+        header.addWidget(reload_btn)
         if self._on_rides is not None:
             rides_btn = QPushButton("Past rides")
             rides_btn.setMinimumHeight(36)
