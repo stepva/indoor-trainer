@@ -5,7 +5,7 @@ trainer over Bluetooth (FTMS), drives it in **ERG mode** through a workout you
 build yourself, optionally records HR from a **Garmin watch** broadcasting over
 BLE, and exports a **.fit** file you can drag into Garmin Connect / Strava.
 
-No accounts, no cloud — everything is on your Mac.
+No accounts, no cloud — everything is on your Macbook.
 
 ## Run
 
