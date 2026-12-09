@@ -38,6 +38,9 @@ class Recorder:
     last_speed_kph: float | None = None
     last_hr: int | None = None
 
+    # keyword overrides for physics.virtual_speed_kph (mass_kg, cda, crr)
+    physics: dict = field(default_factory=dict)
+
     # runner state
     current_target_w: int | None = None
     current_step_idx: int = 0
@@ -52,7 +55,7 @@ class Recorder:
         # Compute virtual "flat road" speed from current power. The trainer's
         # own speed reading depends on its gear ratio (constant with a Zwift
         # cog), so we override it with physics-based speed here.
-        speed_kph = virtual_speed_kph(self.last_power)
+        speed_kph = virtual_speed_kph(self.last_power, **self.physics)
         self.last_speed_kph = speed_kph
         self.distance_m += (speed_kph * 1000.0 / 3600.0) * dt_s
         self.elapsed_s += dt_s

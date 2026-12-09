@@ -5,6 +5,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings
 
+from . import physics
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RIDES_DIR = PROJECT_ROOT / "rides"
 
@@ -15,6 +17,9 @@ _FTP_KEY = "ftp_w"
 _SHOW_HR_KEY = "show_hr"
 _TRAINER_ADDR_KEY = "trainer_address"
 _TRAINER_NAME_KEY = "trainer_name"
+_MASS_KEY = "physics_mass_kg"
+_CDA_KEY = "physics_cda"
+_CRR_KEY = "physics_crr"
 _HR_ADDR_KEY = "hr_address"
 _HR_NAME_KEY = "hr_name"
 
@@ -86,7 +91,7 @@ def reset_all() -> None:
     """Remove every saved setting so all getters return their defaults."""
     s = _store()
     for key in (_RIDES_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
-                _HR_ADDR_KEY, _HR_NAME_KEY):
+                _HR_ADDR_KEY, _HR_NAME_KEY, _MASS_KEY, _CDA_KEY, _CRR_KEY):
         s.remove(key)
     s.sync()
 
@@ -112,3 +117,43 @@ def clear_hr_device() -> None:
     s.remove(_HR_ADDR_KEY)
     s.remove(_HR_NAME_KEY)
     s.sync()
+
+
+def _get_float(key: str, default: float) -> float:
+    value = _store().value(key, default, type=float)
+    return value if value > 0 else default
+
+
+def _set_float(key: str, value: float) -> None:
+    s = _store()
+    s.setValue(key, float(value))
+    s.sync()
+
+
+def get_mass_kg() -> float:
+    return _get_float(_MASS_KEY, physics.DEFAULT_MASS_KG)
+
+
+def set_mass_kg(kg: float) -> None:
+    _set_float(_MASS_KEY, kg)
+
+
+def get_cda() -> float:
+    return _get_float(_CDA_KEY, physics.DEFAULT_CDA)
+
+
+def set_cda(cda: float) -> None:
+    _set_float(_CDA_KEY, cda)
+
+
+def get_crr() -> float:
+    return _get_float(_CRR_KEY, physics.DEFAULT_CRR)
+
+
+def set_crr(crr: float) -> None:
+    _set_float(_CRR_KEY, crr)
+
+
+def get_physics() -> dict[str, float]:
+    """Keyword arguments for physics.virtual_speed_kph."""
+    return {"mass_kg": get_mass_kg(), "cda": get_cda(), "crr": get_crr()}

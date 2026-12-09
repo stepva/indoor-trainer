@@ -10,7 +10,7 @@ from __future__ import annotations
 
 
 # Defaults chosen for "average road cyclist on the hoods, flat tarmac, no wind".
-# These can be tuned later from a settings file.
+# Mass, CdA and Crr can be overridden from the Settings screen.
 DEFAULT_MASS_KG     = 82.0    # rider + bike
 DEFAULT_CRR         = 0.005   # rolling resistance coefficient
 DEFAULT_CDA         = 0.30    # drag-area product (m²)

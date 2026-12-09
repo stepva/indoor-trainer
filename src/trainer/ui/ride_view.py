@@ -545,6 +545,7 @@ class RideView(QWidget):
         self.metrics_stack.setCurrentIndex(0)
         self._ride_ftp = settings.get_ftp()
         self.workout_bar.set_workout(self.workout, ftp=self._ride_ftp)
+        self.recorder.physics = settings.get_physics()
         self.recorder.start()
         self.runner.start()
         self.recorder.current_step_idx = self.runner.step_idx

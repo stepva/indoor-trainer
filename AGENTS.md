@@ -39,7 +39,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 |---|---|
 | `app.py` | Entry point: logging, `QApplication`, Fusion style + QSS theme, qasync loop, code-drawn app icon, opens `MainWindow` |
 | `settings.py` | `QSettings` getters/setters with defaults (rides folder, FTP) |
-| `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr are hard-coded constants |
+| `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
 | `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback |
 | `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
 | `workout/model.py` | `Step` (`steady`/`ramp`/`free`) and `Workout` dataclasses, JSON round-trip |
@@ -152,5 +152,5 @@ Behaviours worth preserving:
 
 - The Dock tooltip shows "Python" when launched via `uv run trainer` (name comes from the launching bundle);
   only the Dock icon is customised. A fix needs a packaged `.app` (py2app/briefcase).
-- Physics constants (mass, CdA, Crr) aren't user-configurable.
+- Air density and drivetrain loss in `physics.py` aren't user-configurable (only mass, CdA, Crr are).
 - Changing the rides folder during an active ride sends that ride's files to the new folder.

@@ -7,6 +7,7 @@ from typing import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -20,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import settings
+from .. import physics, settings
 from ..settings import DEFAULT_RIDES_DIR
 from . import theme
 
@@ -192,6 +193,41 @@ class SettingsView(QWidget):
         root.addWidget(storage)
         root.addSpacing(16)
 
+        # Advanced
+        root.addWidget(_group_title("Advanced"))
+        advanced = _Card()
+        self._physics_spins: list[tuple[QDoubleSpinBox, float]] = []
+        for title_text, hint_text, lo, hi, step, decimals, suffix, default, get, put in (
+            ("Rider + bike mass", "Total weight, used to estimate speed from power.",
+             30.0, 250.0, 0.5, 1, " kg", physics.DEFAULT_MASS_KG,
+             settings.get_mass_kg, settings.set_mass_kg),
+            ("Drag area (CdA)", "Lower is more aerodynamic. Hoods is about 0.30.",
+             0.10, 0.80, 0.01, 3, " m²", physics.DEFAULT_CDA,
+             settings.get_cda, settings.set_cda),
+            ("Rolling resistance (Crr)", "Tyre and road friction. Smooth tarmac is about 0.005.",
+             0.001, 0.030, 0.0005, 4, "", physics.DEFAULT_CRR,
+             settings.get_crr, settings.set_crr),
+        ):
+            spin = QDoubleSpinBox()
+            spin.setRange(lo, hi)
+            spin.setSingleStep(step)
+            spin.setDecimals(decimals)
+            spin.setSuffix(suffix)
+            spin.setMinimumHeight(34)
+            spin.setMinimumWidth(110)
+            spin.setValue(get())
+            spin.valueChanged.connect(put)
+            advanced.add_row(title_text, hint_text, spin)
+            self._physics_spins.append((spin, default))
+        root.addWidget(advanced)
+        advanced_hint = _hint_label(
+            "Affects the speed and distance estimate from your next ride. Power and "
+            "heart rate are always real measurements."
+        )
+        advanced_hint.setContentsMargins(4, 0, 4, 0)
+        root.addWidget(advanced_hint)
+        root.addSpacing(16)
+
         # Reset
         root.addWidget(_group_title("Reset"))
         danger = _Card()
@@ -249,6 +285,10 @@ class SettingsView(QWidget):
         self.show_hr_check.blockSignals(True)
         self.show_hr_check.setChecked(True)
         self.show_hr_check.blockSignals(False)
+        for spin, default in self._physics_spins:
+            spin.blockSignals(True)
+            spin.setValue(default)
+            spin.blockSignals(False)
         settings.reset_all()
         self._refresh_trainer()
 
