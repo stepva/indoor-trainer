@@ -151,6 +151,19 @@ class SettingsView(QWidget):
             "Used for zone colours, IF and TSS. FTP-test workouts offer to update it.",
             self.ftp_spin,
         )
+        self.countdown_spin = QSpinBox()
+        self.countdown_spin.setRange(0, 60)
+        self.countdown_spin.setSuffix(" s")
+        self.countdown_spin.setSpecialValueText("Off")
+        self.countdown_spin.setMinimumHeight(34)
+        self.countdown_spin.setMinimumWidth(110)
+        self.countdown_spin.setValue(settings.get_countdown_s())
+        self.countdown_spin.valueChanged.connect(settings.set_countdown_s)
+        training.add_row(
+            "Start countdown",
+            "Time to get on the bike after pressing Start. Off starts straight away.",
+            self.countdown_spin,
+        )
         self.show_hr_check = QCheckBox()
         self.show_hr_check.setChecked(settings.get_show_hr())
         self.show_hr_check.toggled.connect(settings.set_show_hr)
@@ -282,6 +295,9 @@ class SettingsView(QWidget):
         self.ftp_spin.blockSignals(True)
         self.ftp_spin.setValue(settings.DEFAULT_FTP_W)
         self.ftp_spin.blockSignals(False)
+        self.countdown_spin.blockSignals(True)
+        self.countdown_spin.setValue(settings.DEFAULT_COUNTDOWN_S)
+        self.countdown_spin.blockSignals(False)
         self.show_hr_check.blockSignals(True)
         self.show_hr_check.setChecked(True)
         self.show_hr_check.blockSignals(False)

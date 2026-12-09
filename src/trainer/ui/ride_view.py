@@ -523,11 +523,14 @@ class RideView(QWidget):
         if not self.ftms.connected:
             QMessageBox.warning(self, "Not connected", "Connect the trainer first.")
             return
-        # Begin a 15-second countdown so the rider can get on the bike.
-        self._countdown_left = 15
+        # Countdown so the rider can get on the bike (0 s = start immediately).
+        self._countdown_left = settings.get_countdown_s()
+        if self._countdown_left <= 0:
+            self._begin_workout()
+            return
         self.countdown_tile.set_value(str(self._countdown_left))
         self.metrics_stack.setCurrentIndex(1)
-        self.status.setText("Get on the bike · starting in 15 s")
+        self.status.setText(f"Get on the bike · starting in {self._countdown_left} s")
         self._countdown_timer.start()
         self._refresh_buttons()
         play_system_sound("Pop")
@@ -540,7 +543,10 @@ class RideView(QWidget):
             if self._countdown_left <= 3:
                 play_system_sound("Tink")
             return
-        # Countdown finished — start the workout for real.
+        self._begin_workout()
+
+    def _begin_workout(self) -> None:
+        """Countdown finished (or skipped): start recording and the runner."""
         self._countdown_timer.stop()
         self.metrics_stack.setCurrentIndex(0)
         self._ride_ftp = settings.get_ftp()
