@@ -1,0 +1,89 @@
+"""Settings view: choose where rides are stored."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable
+
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..settings import DEFAULT_RIDES_DIR
+from . import theme
+
+
+class SettingsView(QWidget):
+    def __init__(
+        self,
+        rides_dir: Path,
+        on_back: Callable[[], None],
+        on_rides_dir_changed: Callable[[Path | None], None],
+    ) -> None:
+        super().__init__()
+        self._on_changed = on_rides_dir_changed
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(20, 18, 20, 18)
+        root.setSpacing(14)
+
+        header = QHBoxLayout()
+        header.setSpacing(10)
+        back = QPushButton("←")
+        back.setFixedSize(40, 36)
+        back.clicked.connect(on_back)
+        header.addWidget(back)
+        title = QLabel("Settings")
+        title.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 24px; font-weight: 700; background: transparent;"
+        )
+        header.addWidget(title)
+        header.addStretch(1)
+        root.addLayout(header)
+
+        heading = QLabel("Rides folder")
+        heading.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 16px; font-weight: 600; background: transparent;"
+        )
+        root.addWidget(heading)
+        hint = QLabel(
+            "FIT files, share images and the ride history are saved here. "
+            "Existing rides are not moved when you change this."
+        )
+        hint.setWordWrap(True)
+        hint.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+        )
+        root.addWidget(hint)
+
+        row = QHBoxLayout()
+        self.path_label = QLabel()
+        self.path_label.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 13px; background: transparent;"
+        )
+        self.path_label.setWordWrap(True)
+        row.addWidget(self.path_label, 1)
+        choose = QPushButton("Choose…")
+        choose.clicked.connect(self._choose)
+        row.addWidget(choose)
+        self.reset_btn = QPushButton("Reset to default")
+        self.reset_btn.clicked.connect(lambda *_: self._on_changed(None))
+        row.addWidget(self.reset_btn)
+        root.addLayout(row)
+        root.addStretch(1)
+
+        self.set_rides_dir(rides_dir)
+
+    def set_rides_dir(self, path: Path) -> None:
+        self.path_label.setText(str(path))
+        self.reset_btn.setEnabled(path != DEFAULT_RIDES_DIR)
+
+    def _choose(self) -> None:
+        start = self.path_label.text()
+        chosen = QFileDialog.getExistingDirectory(self, "Choose rides folder", start)
+        if chosen:
+            self._on_changed(Path(chosen))

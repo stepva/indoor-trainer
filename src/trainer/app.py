@@ -11,6 +11,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap, QPolygonF
 from PySide6.QtWidgets import QApplication
 
+from . import settings
 from .ui.main_window import MainWindow
 from .ui import theme
 
@@ -41,7 +42,7 @@ def _make_icon() -> QIcon:
 def main() -> None:
     project_root = Path(__file__).resolve().parents[2]
     workouts_dir = project_root / "workouts"
-    rides_dir = project_root / "rides"
+    rides_dir = settings.get_rides_dir()
 
     # Log to the terminal AND a rotating file, so crashes leave evidence
     # even after the terminal is gone.

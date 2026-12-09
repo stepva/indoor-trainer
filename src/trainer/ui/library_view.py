@@ -92,6 +92,7 @@ class LibraryView(QWidget):
         on_start: Callable[[Workout], None],
         on_edit: Callable[[Workout | None], None],
         on_rides: Callable[[], None] | None = None,
+        on_settings: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
         self._lib = library
@@ -116,6 +117,11 @@ class LibraryView(QWidget):
             rides_btn.setMinimumHeight(36)
             rides_btn.clicked.connect(lambda *_: self._on_rides())
             header.addWidget(rides_btn)
+        if on_settings is not None:
+            settings_btn = QPushButton("Settings")
+            settings_btn.setMinimumHeight(36)
+            settings_btn.clicked.connect(lambda *_: on_settings())
+            header.addWidget(settings_btn)
         new_btn = QPushButton("+ New workout")
         new_btn.setProperty("primary", True)
         new_btn.setMinimumHeight(36)

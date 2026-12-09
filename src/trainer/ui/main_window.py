@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QMainWindow, QMessageBox, QStackedWidget
 
+from .. import settings
 from ..recording.autosave import recover_autosaves
 from ..recording.results import (
     ResultsLog,
@@ -19,6 +20,7 @@ from .builder_view import WorkoutBuilderView
 from .library_view import LibraryView
 from .ride_view import RideView
 from .rides_view import RidesView
+from .settings_view import SettingsView
 from .summary_view import FinishedRide, SummaryView, apply_plan_targets, compute_stats
 
 log = logging.getLogger(__name__)
@@ -45,6 +47,7 @@ class MainWindow(QMainWindow):
             on_start=self._open_ride,
             on_edit=self._open_builder,
             on_rides=self._show_rides,
+            on_settings=self._show_settings,
         )
         self.stack.addWidget(self.library_view)
 
@@ -68,6 +71,13 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.summary_view)
         self._rides_dir = rides_dir
 
+        self.settings_view = SettingsView(
+            rides_dir,
+            on_back=self._show_library,
+            on_rides_dir_changed=self._change_rides_dir,
+        )
+        self.stack.addWidget(self.settings_view)
+
         self._builder_view: WorkoutBuilderView | None = None
         self._show_library()
 
@@ -78,6 +88,27 @@ class MainWindow(QMainWindow):
     def _show_rides(self) -> None:
         self.rides_view.refresh()
         self.stack.setCurrentWidget(self.rides_view)
+
+    def _show_settings(self) -> None:
+        self.stack.setCurrentWidget(self.settings_view)
+
+    def _change_rides_dir(self, path: Path | None) -> None:
+        """Persist the new rides folder and point every view at it (None = default)."""
+        new_dir = path or settings.DEFAULT_RIDES_DIR
+        try:
+            new_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            QMessageBox.warning(self, "Folder unavailable", f"Could not use {new_dir}:\n{exc}")
+            return
+        settings.set_rides_dir(path)
+        self._rides_dir = new_dir
+        self.ride_view.rides_dir = new_dir
+        self.rides_view._rides_dir = new_dir
+        self.results_log.path = new_dir / "results.json"
+        recover_autosaves(new_dir, self.results_log)
+        backfill_from_fit_dir(self.results_log, new_dir)
+        self.rides_view.refresh()
+        self.settings_view.set_rides_dir(new_dir)
 
     def _open_builder(self, workout: Workout | None) -> None:
         wk = workout if workout is not None else Workout(name="New Workout")
