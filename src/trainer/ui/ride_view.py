@@ -22,7 +22,6 @@ from bleak.backends.device import BLEDevice
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QFrame,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -81,25 +80,43 @@ def _fmt_block_left(secs: float) -> str:
 # ---------------------------------------------------------------------------
 
 
-class _StatusPill(QFrame):
-    def __init__(self, label: str) -> None:
-        super().__init__()
-        self.setObjectName("card")
-        self.setFrameShape(QFrame.NoFrame)
-        h = QHBoxLayout(self)
-        h.setContentsMargins(12, 6, 12, 6)
-        h.setSpacing(8)
-        self._dot = QLabel("●")
-        self._dot.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 14px;")
-        self._label = QLabel(label)
-        self._label.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 13px;")
-        h.addWidget(self._dot)
-        h.addWidget(self._label)
+class _ConnectChip(QPushButton):
+    """One control for a BLE device: shows its state and connects when clicked."""
 
-    def set_connected(self, ok: bool) -> None:
-        self._dot.setStyleSheet(
-            f"color: {theme.ACCENT_CADENCE if ok else theme.TEXT_MUTED}; font-size: 14px;"
+    def __init__(self, name: str) -> None:
+        super().__init__()
+        self._name = name
+        self.setFixedHeight(36)
+        self.setMinimumWidth(150)
+        self.set_state("idle")
+
+    def set_state(self, state: str) -> None:
+        """state: 'idle' (click to connect), 'busy' (scanning), 'connected'."""
+        self._state = state
+        dot, text, fg, bg, border, hover = {
+            "idle": ("○", f"Connect {self._name}", theme.PRIMARY_HOVER,
+                     "rgba(91,141,239,0.12)", "1px solid rgba(91,141,239,0.45)",
+                     "rgba(91,141,239,0.24)"),
+            "busy": ("◌", f"Scanning for {self._name}…", theme.TEXT_DIM,
+                     theme.BG_CARD, f"1px solid {theme.BORDER}", theme.BG_CARD),
+            "connected": ("●", f"{self._name[0].upper()}{self._name[1:]} connected", theme.TEXT,
+                          theme.BG_CARD, f"1px solid {theme.ACCENT_CADENCE}", theme.BG_CARD),
+        }[state]
+        self.setText(f"{dot}  {text}")
+        self.setCursor(Qt.PointingHandCursor if state == "idle" else Qt.ArrowCursor)
+        self.setToolTip(
+            f"Click to scan for your {self._name}" if state == "idle" else ""
         )
+        self.setStyleSheet(
+            f"QPushButton {{ color: {fg}; background: {bg}; border: {border};"
+            f" border-radius: 10px; padding: 0 14px; font-size: 13px;"
+            f" font-weight: {'600' if state == 'idle' else '500'}; }}"
+            f"QPushButton:hover {{ background: {hover}; }}"
+        )
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if self._state == "idle":
+            super().mousePressEvent(event)
 
 
 # ---------------------------------------------------------------------------
@@ -185,14 +202,10 @@ class RideView(QWidget):
         )
         top.addWidget(self.subtitle)
         top.addStretch(1)
-        self.trainer_pill = _StatusPill("Trainer")
-        self.hr_pill = _StatusPill("HR")
-        top.addWidget(self.trainer_pill)
-        top.addWidget(self.hr_pill)
-        self.connect_trainer_btn = QPushButton("Connect trainer")
+        self.connect_trainer_btn = _ConnectChip("trainer")
         self.connect_trainer_btn.clicked.connect(self._connect_trainer_clicked)
         top.addWidget(self.connect_trainer_btn)
-        self.connect_hr_btn = QPushButton("Connect HR")
+        self.connect_hr_btn = _ConnectChip("HR")
         self.connect_hr_btn.clicked.connect(self._connect_hr_clicked)
         top.addWidget(self.connect_hr_btn)
         root.addLayout(top)
@@ -358,7 +371,7 @@ class RideView(QWidget):
     # ---- BLE: trainer ---------------------------------------------------
 
     def _connect_trainer_clicked(self) -> None:
-        self.connect_trainer_btn.setEnabled(False)  # one scan at a time
+        self.connect_trainer_btn.set_state("busy")
         asyncio.ensure_future(self._connect_trainer())
 
     async def _connect_trainer(self) -> None:
@@ -410,9 +423,7 @@ class RideView(QWidget):
             )
 
     def _show_trainer_connected(self, ok: bool) -> None:
-        self.trainer_pill.set_connected(ok)
-        self.connect_trainer_btn.setText("Trainer ✓" if ok else "Connect trainer")
-        self.connect_trainer_btn.setEnabled(not ok)
+        self.connect_trainer_btn.set_state("connected" if ok else "idle")
 
     def _on_trainer_dropped(self) -> None:
         self._clear_bike()
@@ -433,7 +444,7 @@ class RideView(QWidget):
     # ---- BLE: HR --------------------------------------------------------
 
     def _connect_hr_clicked(self) -> None:
-        self.connect_hr_btn.setEnabled(False)  # one scan at a time
+        self.connect_hr_btn.set_state("busy")
         asyncio.ensure_future(self._connect_hr())
 
     async def _connect_hr(self) -> None:
@@ -465,9 +476,7 @@ class RideView(QWidget):
         self.status.setText("HR connected.")
 
     def _show_hr_connected(self, ok: bool) -> None:
-        self.hr_pill.set_connected(ok)
-        self.connect_hr_btn.setText("HR ✓" if ok else "Connect HR")
-        self.connect_hr_btn.setEnabled(not ok)
+        self.connect_hr_btn.set_state("connected" if ok else "idle")
 
     def _on_hr_dropped(self) -> None:
         self._clear_hr()
