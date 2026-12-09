@@ -470,7 +470,12 @@ class RideView(QWidget):
         if not devices:
             QMessageBox.information(self, "No HR devices", "Couldn't find an HR device. Make sure your watch is broadcasting.")
             return
-        device = await self._pick_device("Pick HR sensor", devices)
+        device = None
+        saved = settings.get_hr_device()
+        if saved:
+            device = next((d for d in devices if d.address == saved[0]), None)
+        if device is None:
+            device = await self._pick_device("Pick HR sensor", devices)
         if device is None:
             return
         try:
@@ -480,6 +485,7 @@ class RideView(QWidget):
         except Exception as exc:  # noqa: BLE001
             QMessageBox.critical(self, "HR connect failed", str(exc))
             return
+        settings.set_hr_device(device.address, device.name or "")
         self.status.setText("HR connected.")
 
     def _show_hr_connected(self, ok: bool) -> None:

@@ -15,6 +15,8 @@ _FTP_KEY = "ftp_w"
 _SHOW_HR_KEY = "show_hr"
 _TRAINER_ADDR_KEY = "trainer_address"
 _TRAINER_NAME_KEY = "trainer_name"
+_HR_ADDR_KEY = "hr_address"
+_HR_NAME_KEY = "hr_name"
 
 
 def _store() -> QSettings:
@@ -83,6 +85,30 @@ def set_show_hr(show: bool) -> None:
 def reset_all() -> None:
     """Remove every saved setting so all getters return their defaults."""
     s = _store()
-    for key in (_RIDES_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY):
+    for key in (_RIDES_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
+                _HR_ADDR_KEY, _HR_NAME_KEY):
         s.remove(key)
+    s.sync()
+
+
+def get_hr_device() -> tuple[str, str] | None:
+    """The remembered heart rate sensor as (address, name), or None."""
+    s = _store()
+    address = s.value(_HR_ADDR_KEY, "", type=str)
+    if not address:
+        return None
+    return address, s.value(_HR_NAME_KEY, "", type=str)
+
+
+def set_hr_device(address: str, name: str) -> None:
+    s = _store()
+    s.setValue(_HR_ADDR_KEY, address)
+    s.setValue(_HR_NAME_KEY, name or "")
+    s.sync()
+
+
+def clear_hr_device() -> None:
+    s = _store()
+    s.remove(_HR_ADDR_KEY)
+    s.remove(_HR_NAME_KEY)
     s.sync()

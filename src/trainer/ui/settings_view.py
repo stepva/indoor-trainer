@@ -169,6 +169,11 @@ class SettingsView(QWidget):
         self.trainer_label = devices.add_row(
             "Remembered trainer", "", self.forget_btn
         )
+        self.forget_hr_btn = QPushButton("Forget")
+        self.forget_hr_btn.clicked.connect(self._forget_hr)
+        self.hr_device_label = devices.add_row(
+            "Remembered heart rate sensor", "", self.forget_hr_btn
+        )
         root.addWidget(devices)
         root.addSpacing(16)
 
@@ -209,16 +214,21 @@ class SettingsView(QWidget):
         super().showEvent(event)
 
     def _refresh_trainer(self) -> None:
-        saved = settings.get_trainer()
-        if saved:
-            address, name = saved
-            self.trainer_label.setText(name or address)
-        else:
-            self.trainer_label.setText("None remembered. The next trainer you connect is saved.")
-        self.forget_btn.setEnabled(saved is not None)
+        for saved, label, btn, empty in (
+            (settings.get_trainer(), self.trainer_label, self.forget_btn,
+             "None remembered. The next trainer you connect is saved."),
+            (settings.get_hr_device(), self.hr_device_label, self.forget_hr_btn,
+             "None remembered. The next sensor you connect is saved."),
+        ):
+            label.setText((saved[1] or saved[0]) if saved else empty)
+            btn.setEnabled(saved is not None)
 
     def _forget_trainer(self) -> None:
         settings.clear_trainer()
+        self._refresh_trainer()
+
+    def _forget_hr(self) -> None:
+        settings.clear_hr_device()
         self._refresh_trainer()
 
     def _reset_all(self) -> None:
