@@ -248,6 +248,11 @@ class RideView(QWidget):
         # Controls
         ctrl = QHBoxLayout()
         ctrl.addStretch(1)
+        self.controls_hint = QLabel("Trainer disconnected")
+        self.controls_hint.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+        )
+        ctrl.addWidget(self.controls_hint)
         self.start_btn = QPushButton("Start  ▶")
         self.start_btn.setProperty("primary", True)
         self.start_btn.setFixedHeight(44)
@@ -338,6 +343,8 @@ class RideView(QWidget):
         idle = self.runner is not None and self.runner.state == State.IDLE
         counting = self._in_countdown
         self.start_btn.setEnabled(connected and idle and not counting)
+        self.controls_hint.setVisible(idle and not connected)
+        self.start_btn.setToolTip("" if connected else "Connect your trainer first")
         if counting:
             self.pause_btn.setEnabled(True)
             self.pause_btn.setText("Cancel")
@@ -385,6 +392,7 @@ class RideView(QWidget):
             QMessageBox.critical(self, "Connect failed", str(exc))
             self.status.setText("Connection failed.")
             return
+        play_system_sound("Ping")
         if self.runner and self.runner.state in (State.RUNNING, State.PAUSED):
             # Mid-ride reconnect: the trainer lost its ERG target, so make the
             # next tick send it again (resume() does the same when paused).
