@@ -9,7 +9,6 @@ from typing import Callable
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDialog,
     QFrame,
@@ -30,7 +29,7 @@ from ..recording.results import ResultsLog, workout_history
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
 from . import theme
-from .widgets import WorkoutBar
+from .widgets import ToggleSwitch, WorkoutBar
 
 
 def _max_pct(w: Workout) -> float:
@@ -160,13 +159,54 @@ class _WorkoutRow(QFrame):
         h.addWidget(start)
 
 
+class _ExampleRow(QFrame):
+    """Toggle + profile thumbnail + name; clicking anywhere on the row toggles it."""
+
+    def __init__(self, workout: Workout) -> None:
+        super().__init__()
+        self.setStyleSheet("background: transparent;")
+        self.setCursor(Qt.PointingHandCursor)
+        h = QHBoxLayout(self)
+        h.setContentsMargins(4, 4, 4, 4)
+        h.setSpacing(12)
+        self.box = ToggleSwitch()
+        h.addWidget(self.box)
+        thumb = WorkoutBar()
+        thumb.setFixedSize(160, 48)
+        thumb.set_workout(workout)
+        thumb.setAttribute(Qt.WA_TransparentForMouseEvents)
+        h.addWidget(thumb)
+        info = QVBoxLayout()
+        info.setSpacing(2)
+        name = QLabel(workout.name)
+        name.setStyleSheet(
+            f"color: {theme.TEXT}; font-size: 14px; font-weight: 600; background: transparent;"
+        )
+        mins = workout.total_duration_s // 60
+        bits = [f"{mins} min", f"{len(workout.steps)} steps"]
+        if workout.ftp_test:
+            bits.append("FTP test")
+        meta = QLabel("  ·  ".join(bits))
+        meta.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
+        info.addStretch(1)
+        info.addWidget(name)
+        info.addWidget(meta)
+        info.addStretch(1)
+        h.addLayout(info, 1)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.LeftButton:
+            self.box.toggle()
+        super().mousePressEvent(event)
+
+
 class ImportExamplesDialog(QDialog):
     """Pick which bundled example workouts to copy into the library."""
 
     def __init__(self, examples: list[Workout], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Import example workouts")
-        self.setMinimumSize(560, 420)
+        self.setMinimumSize(560, 520)
         self._examples = examples
 
         root = QVBoxLayout(self)
@@ -179,15 +219,12 @@ class ImportExamplesDialog(QDialog):
         body = QWidget()
         col = QVBoxLayout(body)
         col.setSpacing(6)
-        self._boxes: list[QCheckBox] = []
+        self._boxes: list[ToggleSwitch] = []
         for w in examples:
-            mins = w.total_duration_s // 60
-            meta = f"{mins} min  ·  {len(w.steps)} steps" + ("  ·  FTP test" if w.ftp_test else "")
-            box = QCheckBox(f"{w.name}    ({meta})")
-            box.setStyleSheet("font-size: 14px;")
-            box.toggled.connect(lambda *_: self._update_buttons())
-            col.addWidget(box)
-            self._boxes.append(box)
+            row = _ExampleRow(w)
+            row.box.toggled.connect(lambda *_: self._update_buttons())
+            col.addWidget(row)
+            self._boxes.append(row.box)
         col.addStretch(1)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
