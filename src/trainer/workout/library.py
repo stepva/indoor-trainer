@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from pathlib import Path
 
 from .model import Workout
@@ -14,6 +15,23 @@ log = logging.getLogger(__name__)
 def _slug(name: str) -> str:
     s = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()
     return s or "workout"
+
+
+def _file_created(p: Path) -> float:
+    """File creation time (macOS birth time; mtime elsewhere), 0 if missing."""
+    try:
+        st = p.stat()
+    except OSError:
+        return 0.0
+    return getattr(st, "st_birthtime", st.st_mtime)
+
+
+def _stored_created(p: Path) -> float | None:
+    try:
+        value = json.loads(p.read_text()).get("created_at")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return float(value) if isinstance(value, (int, float)) else None
 
 
 class WorkoutLibrary:
@@ -42,7 +60,17 @@ class WorkoutLibrary:
     def path_for(self, w: Workout) -> Path:
         return self.root / f"{_slug(w.name)}.json"
 
+    def created_at(self, w: Workout) -> float:
+        """The stored creation time, else the file's (for files saved before the field existed)."""
+        if w.created_at is not None:
+            return w.created_at
+        return _file_created(self.path_for(w))
+
     def save(self, w: Workout, *, old_name: str | None = None) -> Path:
+        if w.created_at is None:
+            # Edits and renames arrive without the field; keep the original file's time.
+            prev = self.root / f"{_slug(old_name or w.name)}.json"
+            w.created_at = _stored_created(prev) or _file_created(prev) or time.time()
         if old_name and old_name != w.name:
             old_path = self.root / f"{_slug(old_name)}.json"
             if old_path.exists():

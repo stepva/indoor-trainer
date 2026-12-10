@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import subprocess
+import time
 from datetime import date, datetime
 from typing import Callable
 
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -20,11 +22,59 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import settings
 from ..recording.results import ResultsLog, workout_history
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
 from . import theme
 from .widgets import WorkoutBar
+
+
+def _max_pct(w: Workout) -> float:
+    vals = [
+        v
+        for s in w.steps
+        if s.is_erg()
+        for v in (s.target_pct, s.ramp_from_pct, s.ramp_to_pct)
+        if v is not None
+    ]
+    return max(vals, default=0.0)
+
+
+# key -> (label, default descending?). Never-done workouts always sort last for history keys.
+SORTS: dict[str, tuple[str, bool]] = {
+    "name": ("Name", False),
+    "duration": ("Duration", False),
+    "max_power": ("Max power", True),
+    "last_done": ("Last done", True),
+    "done_count": ("Times done", True),
+    "created": ("Created", True),
+}
+
+
+def sort_workouts(
+    workouts: list[Workout],
+    history: dict[str, tuple[int, float]],
+    key: str,
+    reverse: bool = False,
+    created: dict[str, float] | None = None,
+) -> list[Workout]:
+    """Sort for the library. `reverse` flips the key's natural direction."""
+    by_name = sorted(workouts, key=lambda w: w.name.lower())
+    if key == "name":
+        return by_name[::-1] if reverse else by_name
+    desc = SORTS[key][1] != reverse
+    if key in ("last_done", "done_count"):
+        idx = 1 if key == "last_done" else 0
+        done = [w for w in by_name if w.name in history]
+        never = [w for w in by_name if w.name not in history]
+        done.sort(key=lambda w: history[w.name][idx], reverse=desc)
+        return done + never
+    if key == "created":
+        value = lambda w: (created or {}).get(w.name, 0.0)  # noqa: E731
+    else:
+        value = (lambda w: w.total_duration_s) if key == "duration" else _max_pct
+    return sorted(by_name, key=value, reverse=desc)
 
 
 def _history_text(history: tuple[int, float]) -> str:
@@ -168,7 +218,28 @@ class LibraryView(QWidget):
         self.search.setClearButtonEnabled(True)
         self.search.setMinimumHeight(36)
         self.search.textChanged.connect(lambda *_: self._apply_filter())
-        root.addWidget(self.search)
+        sort_key, sort_rev = settings.get_library_sort()
+        if sort_key not in SORTS:
+            sort_key, sort_rev = "name", False
+        self._sort_reversed = sort_rev
+        self.sort_combo = QComboBox()
+        self.sort_combo.setFocusPolicy(Qt.NoFocus)
+        self.sort_combo.setMinimumHeight(36)
+        for k, (label, _) in SORTS.items():
+            self.sort_combo.addItem(f"Sort: {label}", k)
+        self.sort_combo.setCurrentIndex(list(SORTS).index(sort_key))
+        self.sort_combo.currentIndexChanged.connect(lambda *_: self._sort_changed(reset_dir=True))
+        self.sort_dir_btn = QPushButton()
+        self.sort_dir_btn.setFocusPolicy(Qt.NoFocus)
+        self.sort_dir_btn.setFixedSize(40, 36)
+        self.sort_dir_btn.setToolTip("Reverse the sort order")
+        self.sort_dir_btn.clicked.connect(lambda *_: self._sort_changed(reset_dir=False))
+        self._update_sort_dir_btn()
+        search_row = QHBoxLayout()
+        search_row.addWidget(self.search, 1)
+        search_row.addWidget(self.sort_combo)
+        search_row.addWidget(self.sort_dir_btn)
+        root.addLayout(search_row)
         QShortcut(QKeySequence.Find, self, activated=self._focus_search)
         QShortcut(QKeySequence(Qt.Key_Escape), self.search, activated=self.search.clear)
 
@@ -217,6 +288,13 @@ class LibraryView(QWidget):
             history = workout_history(
                 self._results_log.load(), {w.name: w.total_duration_s for w in workouts}
             )
+        workouts = sort_workouts(
+            workouts,
+            history,
+            self.sort_combo.currentData(),
+            self._sort_reversed,
+            created={w.name: self._lib.created_at(w) for w in workouts},
+        )
         for w in workouts:
             it = QListWidgetItem(self.list)
             it.setData(Qt.UserRole, w)
@@ -240,6 +318,17 @@ class LibraryView(QWidget):
         )
         self.skipped_label.setToolTip("\n".join(f"{name}: {why}" for name, why in skipped))
         self.skipped_label.setVisible(bool(n))
+
+    def _sort_changed(self, *, reset_dir: bool) -> None:
+        self._sort_reversed = False if reset_dir else not self._sort_reversed
+        settings.set_library_sort(self.sort_combo.currentData(), self._sort_reversed)
+        self._update_sort_dir_btn()
+        self.refresh()
+
+    def _update_sort_dir_btn(self) -> None:
+        key = self.sort_combo.currentData()
+        desc = SORTS[key][1] != self._sort_reversed
+        self.sort_dir_btn.setText("↓" if desc else "↑")
 
     def _focus_search(self) -> None:
         self.search.setFocus()
@@ -282,6 +371,7 @@ class LibraryView(QWidget):
             return
         copy = Workout.from_dict(w.to_dict())
         copy.name = f"{w.name} (copy)"
+        copy.created_at = time.time()
         self._lib.save(copy)
         self.refresh()
 

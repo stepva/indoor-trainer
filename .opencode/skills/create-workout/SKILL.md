@@ -36,7 +36,8 @@ the user explicitly asks.
 ```
 
 - Top level: `format` (required, must be `2`; files without it are skipped as the old watts format),
-  `name` (required), `steps` (required), `ftp_test` (omit unless it is an FTP test).
+  `name` (required), `steps` (required), `ftp_test` (omit unless it is an FTP test),
+  `created_at` (optional unix time; omit it and the app uses the file's creation time).
 - Step `kind`:
   - `steady`: holds `target_pct`.
   - `ramp`: linear `ramp_from_pct` -> `ramp_to_pct` over the step. Set `target_pct` to null.

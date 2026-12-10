@@ -79,6 +79,9 @@ signals between screens. `MainWindow` is the only place that knows about more th
   `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library) except
   the bundled `ftp-ramp-test.json` and `20-min-sweet-spot.json`.
 - `Workout.ftp_test` flags FTP-test workouts (see FTP below); it is only written to JSON when true.
+- `Workout.created_at` (unix time, optional) drives the library's "Created" sort. `WorkoutLibrary.save` fills
+  it when missing from the file being replaced (stored value, else file birth time) or now; files without it
+  fall back to their birth time via `WorkoutLibrary.created_at`. Duplicates get a fresh time.
 
 ## Ride lifecycle (`ui/ride_view.py`)
 

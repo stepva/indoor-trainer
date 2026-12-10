@@ -27,6 +27,8 @@ _CDA_KEY = "physics_cda"
 _CRR_KEY = "physics_crr"
 _HR_ADDR_KEY = "hr_address"
 _HR_NAME_KEY = "hr_name"
+_LIBRARY_SORT_KEY = "library_sort"
+_LIBRARY_SORT_REV_KEY = "library_sort_reversed"
 
 
 def _store() -> QSettings:
@@ -112,7 +114,7 @@ def reset_all() -> None:
     s = _store()
     for key in (_RIDES_DIR_KEY, _WORKOUTS_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
                 _HR_ADDR_KEY, _HR_NAME_KEY, _MASS_KEY, _CDA_KEY, _CRR_KEY, _COUNTDOWN_KEY,
-                _AUTO_CONNECT_KEY):
+                _AUTO_CONNECT_KEY, _LIBRARY_SORT_KEY, _LIBRARY_SORT_REV_KEY):
         s.remove(key)
     s.sync()
 
@@ -200,4 +202,17 @@ def get_auto_connect() -> bool:
 def set_auto_connect(enabled: bool) -> None:
     s = _store()
     s.setValue(_AUTO_CONNECT_KEY, bool(enabled))
+    s.sync()
+
+
+def get_library_sort() -> tuple[str, bool]:
+    """Workout library sort as (key, reversed). Unknown keys fall back in the view."""
+    s = _store()
+    return s.value(_LIBRARY_SORT_KEY, "name", type=str), s.value(_LIBRARY_SORT_REV_KEY, False, type=bool)
+
+
+def set_library_sort(key: str, reverse: bool) -> None:
+    s = _store()
+    s.setValue(_LIBRARY_SORT_KEY, key)
+    s.setValue(_LIBRARY_SORT_REV_KEY, bool(reverse))
     s.sync()

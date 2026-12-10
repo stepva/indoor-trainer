@@ -53,6 +53,7 @@ class WorkoutBuilderView(QWidget):
     ) -> None:
         super().__init__()
         self._original_name = workout.name
+        self._created_at = workout.created_at
         self._on_save = on_save
         self._on_cancel = on_cancel
 
@@ -241,6 +242,7 @@ class WorkoutBuilderView(QWidget):
             name=self.name_edit.text().strip() or "Untitled",
             ftp_test=self.ftp_test_check.isChecked(),
             steps=steps,
+            created_at=self._created_at,
         )
 
     def _refresh_preview(self) -> None:
