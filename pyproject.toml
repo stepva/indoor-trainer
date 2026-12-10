@@ -19,6 +19,7 @@ trainer-build = "trainer.build:main"
 [dependency-groups]
 dev = [
     "pyinstaller>=6.22.3",
+    "pytest>=9.2.0",
     "ruff>=0.17.7",
     "watchfiles>=0.21",
 ]
@@ -32,6 +33,11 @@ path = "src/trainer/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/trainer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q -p no:anyio"
 
 [tool.ruff]
 line-length = 110
