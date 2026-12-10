@@ -397,11 +397,12 @@ class LibraryView(QWidget):
         self.skipped_label.linkActivated.connect(lambda *_: self._reveal_skipped())
         actions.addWidget(self.skipped_label, 0, Qt.AlignVCenter)
         actions.addStretch(1)
-        dup_btn = QPushButton("Duplicate")
+        self.dup_btn = dup_btn = QPushButton("Duplicate")
         dup_btn.clicked.connect(self._duplicate_selected)
-        del_btn = QPushButton("Delete")
+        self.del_btn = del_btn = QPushButton("Delete")
         del_btn.setProperty("danger", True)
         del_btn.clicked.connect(self._delete_selected)
+        self.list.itemSelectionChanged.connect(self._update_action_buttons)
         self.import_btn = QPushButton("Starter workouts…")
         self.import_btn.clicked.connect(lambda *_: self._import_examples())
         actions.addWidget(dup_btn)
@@ -492,6 +493,12 @@ class LibraryView(QWidget):
             # Don't let Delete/Duplicate act on a workout the user can't see.
             self.list.setCurrentRow(-1)
         self.no_match_label.setVisible(bool(terms) and shown == 0 and self.list.count() > 0)
+        self._update_action_buttons()
+
+    def _update_action_buttons(self) -> None:
+        has = self._selected() is not None
+        self.dup_btn.setEnabled(has)
+        self.del_btn.setEnabled(has)
 
     def _reveal_skipped(self) -> None:
         """Show the first unloadable workout selected in Finder."""
@@ -505,7 +512,9 @@ class LibraryView(QWidget):
 
     def _selected(self) -> Workout | None:
         it = self.list.currentItem()
-        return it.data(Qt.UserRole) if it else None
+        if it is None or it.isHidden() or not it.isSelected():
+            return None
+        return it.data(Qt.UserRole)
 
     def _duplicate_selected(self) -> None:
         w = self._selected()

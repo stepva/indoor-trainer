@@ -133,6 +133,10 @@ QPushButton[danger="true"] {{
 QPushButton[danger="true"]:hover {{
     background-color: rgba(239, 68, 68, 0.12);
 }}
+QPushButton[danger="true"]:disabled {{
+    border-color: {BORDER};
+    color: {TEXT_MUTED};
+}}
 
 /* Inputs */
 QLineEdit, QSpinBox, QComboBox, QAbstractSpinBox {{
