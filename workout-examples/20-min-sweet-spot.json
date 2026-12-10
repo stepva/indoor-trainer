@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "name": "20 min Sweet Spot",
+  "steps": [
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1200,
+      "target_pct": 90,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sweet Spot"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 45,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

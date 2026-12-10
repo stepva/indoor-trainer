@@ -1,0 +1,78 @@
+{
+  "format": 2,
+  "name": "2x20 Sweet Spot",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 100,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1200,
+      "target_pct": 90,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sweet Spot 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1200,
+      "target_pct": 90,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sweet Spot 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

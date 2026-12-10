@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "name": "45 min Endurance",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 300,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 2100,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

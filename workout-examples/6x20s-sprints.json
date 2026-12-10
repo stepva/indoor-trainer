@@ -1,0 +1,110 @@
+{
+  "format": 2,
+  "name": "6x20s Sprints",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 900,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 170,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 170,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 170,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 3/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 170,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 4/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 170,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 5/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 170,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

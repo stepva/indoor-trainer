@@ -30,7 +30,7 @@ editing mid-ride.
 
 ## Workflow
 
-1. **Library tab**: pick a workout (a few examples are seeded) or click **New…** to build one.
+1. **Library tab**: pick a workout or click **New…** to build one. **Import examples…** (bottom right) copies bundled workouts from `workout-examples/` into your library.
 2. Click **Start ▶** to open the ride view.
 3. Click **Connect trainer…** and pick your D500. (Make sure no other app — Zwift, MyHomeTrainer — is connected to it.)
 4. Click **Connect HR…** and pick your Garmin. On the watch:

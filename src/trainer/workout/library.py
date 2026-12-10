@@ -11,6 +11,8 @@ from .model import Workout
 
 log = logging.getLogger(__name__)
 
+EXAMPLES_DIR = Path(__file__).resolve().parents[3] / "workout-examples"
+
 
 def _slug(name: str) -> str:
     s = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()
@@ -84,46 +86,21 @@ class WorkoutLibrary:
         if p.exists():
             p.unlink()
 
-    def seed_if_empty(self) -> None:
-        if any(self.root.glob("*.json")):
-            return
-        from .model import Step
+    def available_examples(self) -> list[Workout]:
+        """Bundled examples that don't already have a file in this library."""
+        out: list[Workout] = []
+        for p in sorted(EXAMPLES_DIR.glob("*.json")):
+            try:
+                w = Workout.from_dict(json.loads(p.read_text()))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Skipping example %s: %s", p.name, exc)
+                continue
+            if not self.path_for(w).exists():
+                out.append(w)
+        return out
 
-        def steady(label: str, dur: int, pct: float) -> Step:
-            return Step(kind="steady", duration_s=dur, target_pct=pct, label=label)
-
-        examples = [
-            Workout(
-                name="20 min Sweet Spot",
-                steps=[
-                    steady("Warmup", 5 * 60, 55),
-                    steady("Sweet Spot", 20 * 60, 90),
-                    steady("Cooldown", 5 * 60, 50),
-                ],
-            ),
-            Workout(
-                name="4x4 VO2",
-                steps=[
-                    steady("Warmup", 10 * 60, 55),
-                    *[
-                        s
-                        for _ in range(4)
-                        for s in (
-                            steady("VO2", 4 * 60, 115),
-                            steady("Recovery", 3 * 60, 55),
-                        )
-                    ],
-                    steady("Cooldown", 5 * 60, 50),
-                ],
-            ),
-            Workout(
-                name="Endurance 45",
-                steps=[
-                    steady("Warmup", 5 * 60, 55),
-                    steady("Endurance", 35 * 60, 68),
-                    steady("Cooldown", 5 * 60, 50),
-                ],
-            ),
-        ]
-        for w in examples:
+    def import_examples(self, workouts: list[Workout]) -> None:
+        now = time.time()
+        for w in workouts:
+            w.created_at = now
             self.save(w)

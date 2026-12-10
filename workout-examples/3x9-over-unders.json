@@ -1,0 +1,214 @@
+{
+  "format": 2,
+  "name": "3x9 Over-Unders",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 100,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 1.1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 1.1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 1.2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 1.2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 1.3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 1.3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 2.1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 2.1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 2.2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 2.2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 2.3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 2.3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 3.1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 3.1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 3.2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 3.2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Under 3.3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 106,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Over 3.3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

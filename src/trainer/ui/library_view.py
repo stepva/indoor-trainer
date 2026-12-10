@@ -9,7 +9,9 @@ from typing import Callable
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
+    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
@@ -157,6 +160,72 @@ class _WorkoutRow(QFrame):
         h.addWidget(start)
 
 
+class ImportExamplesDialog(QDialog):
+    """Pick which bundled example workouts to copy into the library."""
+
+    def __init__(self, examples: list[Workout], parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Import example workouts")
+        self.setMinimumSize(560, 420)
+        self._examples = examples
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(12)
+        intro = QLabel("Choose example workouts to copy into your workouts folder.")
+        intro.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 13px; background: transparent;")
+        root.addWidget(intro)
+
+        body = QWidget()
+        col = QVBoxLayout(body)
+        col.setSpacing(6)
+        self._boxes: list[QCheckBox] = []
+        for w in examples:
+            mins = w.total_duration_s // 60
+            meta = f"{mins} min  ·  {len(w.steps)} steps" + ("  ·  FTP test" if w.ftp_test else "")
+            box = QCheckBox(f"{w.name}    ({meta})")
+            box.setStyleSheet("font-size: 14px;")
+            box.toggled.connect(lambda *_: self._update_buttons())
+            col.addWidget(box)
+            self._boxes.append(box)
+        col.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidget(body)
+        root.addWidget(scroll, 1)
+
+        buttons = QHBoxLayout()
+        self.toggle_all_btn = QPushButton("Select all")
+        self.toggle_all_btn.clicked.connect(self._toggle_all)
+        buttons.addWidget(self.toggle_all_btn)
+        buttons.addStretch(1)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        self.import_btn = QPushButton()
+        self.import_btn.setProperty("primary", True)
+        self.import_btn.clicked.connect(self.accept)
+        buttons.addWidget(cancel)
+        buttons.addWidget(self.import_btn)
+        root.addLayout(buttons)
+        self._update_buttons()
+
+    def selected(self) -> list[Workout]:
+        return [w for w, box in zip(self._examples, self._boxes) if box.isChecked()]
+
+    def _toggle_all(self) -> None:
+        check = not all(b.isChecked() for b in self._boxes)
+        for b in self._boxes:
+            b.setChecked(check)
+
+    def _update_buttons(self) -> None:
+        n = sum(b.isChecked() for b in self._boxes)
+        all_on = bool(self._boxes) and n == len(self._boxes)
+        self.toggle_all_btn.setText("Select none" if all_on else "Select all")
+        self.import_btn.setText(f"Import ({n})" if n else "Import")
+        self.import_btn.setEnabled(n > 0)
+
+
 # ---------------------------------------------------------------------------
 # Library view
 # ---------------------------------------------------------------------------
@@ -259,6 +328,26 @@ class LibraryView(QWidget):
         root.addWidget(self.list, 1)
         root.addWidget(self.no_match_label)
 
+        self.empty_state = QWidget()
+        empty_col = QVBoxLayout(self.empty_state)
+        empty_col.addStretch(1)
+        empty_text = QLabel(
+            "No workouts yet.\nImport some examples to get started, or create your own with + New workout."
+        )
+        empty_text.setAlignment(Qt.AlignCenter)
+        empty_text.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 15px; background: transparent;"
+        )
+        empty_col.addWidget(empty_text)
+        self.empty_import_btn = QPushButton("Import examples…")
+        self.empty_import_btn.setProperty("primary", True)
+        self.empty_import_btn.setMinimumHeight(38)
+        self.empty_import_btn.clicked.connect(lambda *_: self._import_examples())
+        empty_col.addWidget(self.empty_import_btn, 0, Qt.AlignHCenter)
+        empty_col.addStretch(1)
+        self.empty_state.hide()
+        root.addWidget(self.empty_state, 1)
+
         # Bottom action row (delete / duplicate)
         actions = QHBoxLayout()
         self.skipped_label = QLabel("")
@@ -274,8 +363,11 @@ class LibraryView(QWidget):
         del_btn = QPushButton("Delete")
         del_btn.setProperty("danger", True)
         del_btn.clicked.connect(self._delete_selected)
+        self.import_btn = QPushButton("Import examples…")
+        self.import_btn.clicked.connect(lambda *_: self._import_examples())
         actions.addWidget(dup_btn)
         actions.addWidget(del_btn)
+        actions.addWidget(self.import_btn)
         root.addLayout(actions)
 
         self.refresh()
@@ -308,6 +400,17 @@ class LibraryView(QWidget):
             self.list.addItem(it)
             self.list.setItemWidget(it, row)
         self._apply_filter()
+        empty = not workouts
+        self.list.setVisible(not empty)
+        self.empty_state.setVisible(empty)
+        has_examples = bool(self._lib.available_examples())
+        self.import_btn.setEnabled(has_examples)
+        self.import_btn.setToolTip(
+            "Copy bundled example workouts into your library"
+            if has_examples
+            else "All example workouts are already in your library"
+        )
+        self.empty_import_btn.setVisible(has_examples)
         skipped = self._lib.skipped
         n = len(skipped)
         msg = f"Couldn't load {n} workout{'s' if n != 1 else ''}, please check the workout files"
@@ -380,4 +483,14 @@ class LibraryView(QWidget):
         if not w:
             return
         self._lib.delete(w)
+        self.refresh()
+
+    def _import_examples(self) -> None:
+        examples = self._lib.available_examples()
+        if not examples:
+            self.refresh()
+            return
+        dlg = ImportExamplesDialog(examples, self)
+        if dlg.exec() == QDialog.Accepted and dlg.selected():
+            self._lib.import_examples(dlg.selected())
         self.refresh()

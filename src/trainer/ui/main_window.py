@@ -37,7 +37,6 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1100, 760)
 
         self.library = WorkoutLibrary(workouts_dir)
-        self.library.seed_if_empty()
         self.results_log = ResultsLog(rides_dir / "results.json")
         recover_autosaves(rides_dir, self.results_log)  # rides lost to a crash -> FIT
         backfill_from_fit_dir(self.results_log, rides_dir)  # import pre-log FIT rides
@@ -138,7 +137,6 @@ class MainWindow(QMainWindow):
             return
         settings.set_workouts_dir(path)
         self.library.root = new_dir
-        self.library.seed_if_empty()
         self.library_view.refresh()
         self.settings_view.set_workouts_dir(new_dir)
 
