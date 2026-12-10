@@ -5,10 +5,12 @@ import subprocess
 from typing import Callable
 
 from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
@@ -135,6 +137,22 @@ class LibraryView(QWidget):
         header.addWidget(new_btn)
         root.addLayout(header)
 
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search workouts (name or step, e.g. \"threshold\", \"vo2\")")
+        self.search.setClearButtonEnabled(True)
+        self.search.setMinimumHeight(36)
+        self.search.textChanged.connect(lambda *_: self._apply_filter())
+        root.addWidget(self.search)
+        QShortcut(QKeySequence.Find, self, activated=self._focus_search)
+        QShortcut(QKeySequence(Qt.Key_Escape), self.search, activated=self.search.clear)
+
+        self.no_match_label = QLabel("No workouts match your search")
+        self.no_match_label.setAlignment(Qt.AlignCenter)
+        self.no_match_label.setStyleSheet(
+            f"color: {theme.TEXT_MUTED}; font-size: 14px; background: transparent;"
+        )
+        self.no_match_label.hide()
+
         # List
         self.list = QListWidget()
         self.list.setSpacing(8)
@@ -142,6 +160,7 @@ class LibraryView(QWidget):
         self.list.setSelectionMode(QListWidget.SingleSelection)
         self.list.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         root.addWidget(self.list, 1)
+        root.addWidget(self.no_match_label)
 
         # Bottom action row (delete / duplicate)
         actions = QHBoxLayout()
@@ -173,6 +192,7 @@ class LibraryView(QWidget):
             it.setSizeHint(QSize(0, 110))
             self.list.addItem(it)
             self.list.setItemWidget(it, row)
+        self._apply_filter()
         skipped = self._lib.skipped
         n = len(skipped)
         msg = f"Couldn't load {n} workout{'s' if n != 1 else ''}, please check the workout files"
@@ -183,6 +203,27 @@ class LibraryView(QWidget):
         )
         self.skipped_label.setToolTip("\n".join(f"{name}: {why}" for name, why in skipped))
         self.skipped_label.setVisible(bool(n))
+
+    def _focus_search(self) -> None:
+        self.search.setFocus()
+        self.search.selectAll()
+
+    def _apply_filter(self) -> None:
+        """Hide rows unless every search word appears in the name or a step label."""
+        terms = self.search.text().lower().split()
+        shown = 0
+        for i in range(self.list.count()):
+            it = self.list.item(i)
+            w: Workout = it.data(Qt.UserRole)
+            haystack = " ".join([w.name, *(s.label for s in w.steps)]).lower()
+            match = all(t in haystack for t in terms)
+            it.setHidden(not match)
+            shown += match
+        current = self.list.currentItem()
+        if current is not None and current.isHidden():
+            # Don't let Delete/Duplicate act on a workout the user can't see.
+            self.list.setCurrentRow(-1)
+        self.no_match_label.setVisible(bool(terms) and shown == 0 and self.list.count() > 0)
 
     def _reveal_skipped(self) -> None:
         """Show the first unloadable workout selected in Finder."""
