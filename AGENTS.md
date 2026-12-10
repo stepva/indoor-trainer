@@ -123,6 +123,8 @@ Behaviours worth preserving:
 - `results.json` is an index/cache; FIT files are the source of truth. `backfill_from_fit_dir` imports FIT
   files the log doesn't know, so deleting `results.json` is recoverable.
 - When adding a `RideResult` field, give it a default: `ResultsLog.load` does `RideResult(**d)` on old files.
+- Deleting a ride (Past rides) moves its FIT + PNG to the macOS Trash and removes it from `results.json`;
+  the FIT must go too or `backfill_from_fit_dir` would re-import it.
 - File naming: `YYYYMMDD-HHMMSS__<slug>.fit` with a matching `.png` share image.
 
 ## Summary / UI conventions

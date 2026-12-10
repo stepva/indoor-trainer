@@ -1,18 +1,20 @@
 """Past rides view: history of finished rides from the results log."""
 from __future__ import annotations
 
+import logging
 import subprocess
 import time
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import QFile, Qt, QSize
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -22,6 +24,8 @@ from PySide6.QtWidgets import (
 from ..recording.results import ResultsLog, RideResult
 from . import theme
 
+log = logging.getLogger(__name__)
+
 
 class _RideRow(QFrame):
     def __init__(
@@ -29,6 +33,7 @@ class _RideRow(QFrame):
         result: RideResult,
         fit_path: Path | None,
         on_summary: Callable[[RideResult], None] | None = None,
+        on_delete: Callable[[RideResult], None] | None = None,
     ) -> None:
         super().__init__()
         self.setFrameShape(QFrame.NoFrame)
@@ -83,6 +88,11 @@ class _RideRow(QFrame):
             reveal = QPushButton("Reveal FIT")
             reveal.clicked.connect(lambda *_: self._reveal(fit_path))
             h.addWidget(reveal)
+        if on_delete is not None:
+            delete = QPushButton("Delete")
+            delete.setProperty("danger", True)
+            delete.clicked.connect(lambda *_: on_delete(result))
+            h.addWidget(delete)
 
     @staticmethod
     def _reveal(path: Path) -> None:
@@ -152,7 +162,35 @@ class RidesView(QWidget):
         for r in reversed(results):  # newest first
             it = QListWidgetItem(self.list)
             fit_path = self._rides_dir / r.fit_file if r.fit_file else None
-            row = _RideRow(r, fit_path, on_summary=self._on_summary)
+            row = _RideRow(r, fit_path, on_summary=self._on_summary, on_delete=self._delete)
             it.setSizeHint(QSize(0, 72))
             self.list.addItem(it)
             self.list.setItemWidget(it, row)
+
+    def _delete(self, result: RideResult) -> None:
+        when = time.strftime("%a %d %b %Y at %H:%M", time.localtime(result.started_at_unix))
+        box = QMessageBox(self)
+        box.setWindowTitle("Delete ride?")
+        box.setText(f"Delete \u201c{result.workout_name}\u201d from {when}?")
+        box.setInformativeText("Its FIT file and share image will be moved to the Trash.")
+        delete = box.addButton("Delete ride", QMessageBox.DestructiveRole)
+        delete.setProperty("danger", True)
+        cancel = box.addButton("Cancel", QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        if box.clickedButton() is not delete:
+            return
+        if result.fit_file:
+            fit = self._rides_dir / result.fit_file
+            # Trash rather than unlink so a mis-click is recoverable; the FIT must go too,
+            # otherwise backfill would re-import the ride on next start.
+            for p in (fit, fit.with_suffix(".png")):
+                if p.exists() and not QFile.moveToTrash(str(p)):
+                    log.warning("Could not move %s to the Trash", p)
+                    if p.suffix == ".fit":
+                        QMessageBox.warning(
+                            self, "Delete failed", f"Could not move {p.name} to the Trash."
+                        )
+                        return
+        self._log.remove(result)
+        self.refresh()

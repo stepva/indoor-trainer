@@ -110,6 +110,17 @@ class ResultsLog:
         except Exception:  # noqa: BLE001
             log.exception("Failed to write results log")
 
+    def remove(self, result: RideResult) -> None:
+        results = [
+            r
+            for r in self.load()
+            if (r.started_at_unix, r.fit_file) != (result.started_at_unix, result.fit_file)
+        ]
+        try:
+            self.path.write_text(json.dumps([asdict(r) for r in results], indent=2))
+        except Exception:  # noqa: BLE001
+            log.exception("Failed to write results log")
+
 
 COMPLETED_FRACTION = 0.5  # rides shorter than this share of the plan count as abandoned
 
