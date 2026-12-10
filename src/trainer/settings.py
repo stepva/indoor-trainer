@@ -1,6 +1,8 @@
 """Persistent user settings (QSettings) with project-relative defaults."""
 from __future__ import annotations
 
+import os
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QSettings
@@ -10,6 +12,20 @@ from . import physics
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RIDES_DIR = PROJECT_ROOT / "rides"
 DEFAULT_WORKOUTS_DIR = PROJECT_ROOT / "workouts"
+
+
+def log_dir() -> Path:
+    """Per-user log folder, outside the app so it survives updates of a packaged build."""
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Logs" / "Indoor Trainer"
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA")
+        return (Path(base) if base else Path.home() / "AppData" / "Local") / "Indoor Trainer" / "Logs"
+    base = os.environ.get("XDG_STATE_HOME")
+    return (Path(base) if base else Path.home() / ".local" / "state") / "indoor-trainer"
+
+
+LOG_FILE_NAME = "trainer.log"
 
 DEFAULT_FTP_W = 200
 DEFAULT_COUNTDOWN_S = 15

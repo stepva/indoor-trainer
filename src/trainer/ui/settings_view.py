@@ -1,6 +1,7 @@
 """Settings view: grouped cards of preferences."""
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 from typing import Callable
 
@@ -224,6 +225,13 @@ class SettingsView(QWidget):
             "Workouts folder", "", choose_workouts, self.workouts_reset_btn
         )
         self.workouts_path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        show_log = QPushButton("Show")
+        show_log.setToolTip("Reveal the log file, e.g. to send it along with a bug report")
+        show_log.clicked.connect(self._show_log)
+        log_label = storage.add_row(
+            "Log file", str(settings.log_dir() / settings.LOG_FILE_NAME), show_log
+        )
+        log_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         root.addWidget(storage)
         root.addSpacing(16)
 
@@ -357,3 +365,11 @@ class SettingsView(QWidget):
         chosen = QFileDialog.getExistingDirectory(self, "Choose workouts folder", start)
         if chosen:
             self._on_workouts_changed(Path(chosen))
+
+    def _show_log(self) -> None:
+        path = settings.log_dir() / settings.LOG_FILE_NAME
+        target = path if path.exists() else settings.log_dir()
+        try:
+            subprocess.Popen(["open", "-R", str(target)])
+        except Exception:  # noqa: BLE001
+            pass

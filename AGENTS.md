@@ -16,7 +16,9 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
   `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. If it touches `QSettings`, redirect them to a temp
   dir first so the user's real settings aren't modified.
 - BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
-- Logs go to the terminal and a rotating `trainer.log` in the project root. Uncaught exceptions are logged.
+- Logs go to the terminal and a rotating `trainer.log` in the per-user log folder (`settings.log_dir()`:
+  `~/Library/Logs/Indoor Trainer/` on macOS, `%LOCALAPPDATA%\Indoor Trainer\Logs` on Windows), revealable
+  from Settings > Storage. Uncaught exceptions are logged.
 - First launch needs macOS Bluetooth permission for the Python process.
 
 ## Architecture overview

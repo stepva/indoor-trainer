@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
-from pathlib import Path
 
 import qasync
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -40,7 +39,6 @@ def _make_icon() -> QIcon:
 
 
 def main() -> None:
-    project_root = Path(__file__).resolve().parents[2]
     workouts_dir = settings.get_workouts_dir()
     rides_dir = settings.get_rides_dir()
 
@@ -48,8 +46,10 @@ def main() -> None:
     # even after the terminal is gone.
     from logging.handlers import RotatingFileHandler
 
+    log_dir = settings.log_dir()
+    log_dir.mkdir(parents=True, exist_ok=True)
     file_handler = RotatingFileHandler(
-        project_root / "trainer.log", maxBytes=1_000_000, backupCount=3
+        log_dir / settings.LOG_FILE_NAME, maxBytes=1_000_000, backupCount=3
     )
     logging.basicConfig(
         level=logging.INFO,
