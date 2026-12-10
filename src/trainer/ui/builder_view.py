@@ -131,18 +131,21 @@ class WorkoutBuilderView(QWidget):
 
         # Step buttons
         sb = QHBoxLayout()
+        self._row_btns: dict[str, QPushButton] = {}
         for label, fn, primary in [
             ("+ Add step", self._add_step, True),
-            ("Duplicate", self._dup_step, False),
-            ("Delete", self._del_step, False),
-            ("↑ Up", lambda: self._move(-1), False),
-            ("↓ Down", lambda: self._move(1), False),
+            ("Duplicate step", self._dup_step, False),
+            ("Delete step", self._del_step, False),
+            ("↑ Move up", lambda: self._move(-1), False),
+            ("↓ Move down", lambda: self._move(1), False),
         ]:
             b = QPushButton(label)
             if primary:
                 b.setProperty("primary", True)
             b.clicked.connect(fn)
             sb.addWidget(b)
+            if not primary:
+                self._row_btns[label] = b
         sb.addStretch(1)
         root.addLayout(sb)
 
@@ -151,6 +154,21 @@ class WorkoutBuilderView(QWidget):
             self._insert_row(s, refresh=False)
         self._refresh_preview()
         self.table.itemChanged.connect(lambda *_: self._refresh_preview())
+        self.table.itemSelectionChanged.connect(self._update_step_buttons)
+        self._update_step_buttons()
+
+    def _selected_row(self) -> int:
+        """The current row, but only while a row is actually selected."""
+        if not self.table.selectionModel().hasSelection():
+            return -1
+        return self.table.currentRow()
+
+    def _update_step_buttons(self) -> None:
+        r = self._selected_row()
+        self._row_btns["Duplicate step"].setEnabled(r >= 0)
+        self._row_btns["Delete step"].setEnabled(r >= 0)
+        self._row_btns["↑ Move up"].setEnabled(r > 0)
+        self._row_btns["↓ Move down"].setEnabled(0 <= r < self.table.rowCount() - 1)
 
     # ---- table helpers --------------------------------------------------
 
@@ -212,19 +230,20 @@ class WorkoutBuilderView(QWidget):
         self._insert_row(Step(kind="steady", duration_s=60, target_pct=60, label=""))
 
     def _dup_step(self) -> None:
-        r = self.table.currentRow()
+        r = self._selected_row()
         if r < 0:
             return
         self._insert_row(self._row_to_step(r))
 
     def _del_step(self) -> None:
-        r = self.table.currentRow()
+        r = self._selected_row()
         if r >= 0:
             self.table.removeRow(r)
             self._refresh_preview()
+            self._update_step_buttons()
 
     def _move(self, delta: int) -> None:
-        r = self.table.currentRow()
+        r = self._selected_row()
         new_r = r + delta
         if r < 0 or not (0 <= new_r < self.table.rowCount()):
             return
@@ -235,6 +254,7 @@ class WorkoutBuilderView(QWidget):
             self._insert_row(s, refresh=False)
         self.table.selectRow(new_r)
         self._refresh_preview()
+        self._update_step_buttons()
 
     def _current_workout(self) -> Workout:
         steps = [self._row_to_step(i) for i in range(self.table.rowCount())]
