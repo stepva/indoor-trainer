@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import subprocess
+from datetime import date, datetime
 from typing import Callable
 
 from PySide6.QtCore import Qt, QSize
@@ -19,10 +20,26 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..recording.results import ResultsLog, workout_history
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
 from . import theme
 from .widgets import WorkoutBar
+
+
+def _history_text(history: tuple[int, float]) -> str:
+    count, last_unix = history
+    last = datetime.fromtimestamp(last_unix).date()
+    days = (date.today() - last).days
+    if days == 0:
+        when = "today"
+    elif days == 1:
+        when = "yesterday"
+    elif last.year == date.today().year:
+        when = f"{last.day} {last:%b}"
+    else:
+        when = f"{last.day} {last:%b %Y}"
+    return f"Done {count}×  ·  Last done {when}"
 
 
 # ---------------------------------------------------------------------------
@@ -36,6 +53,7 @@ class _WorkoutRow(QFrame):
         workout: Workout,
         on_start: Callable[[Workout], None],
         on_edit: Callable[[Workout], None],
+        history: tuple[int, float] | None = None,
     ) -> None:
         super().__init__()
         self.setFrameShape(QFrame.NoFrame)
@@ -68,6 +86,12 @@ class _WorkoutRow(QFrame):
         )
         info.addWidget(name)
         info.addWidget(meta)
+        if history is not None:
+            done = QLabel(_history_text(history))
+            done.setStyleSheet(
+                f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
+            )
+            info.addWidget(done)
         info.addStretch(1)
         h.addLayout(info, 1)
 
@@ -96,9 +120,11 @@ class LibraryView(QWidget):
         on_edit: Callable[[Workout | None], None],
         on_rides: Callable[[], None] | None = None,
         on_settings: Callable[[], None] | None = None,
+        results_log: ResultsLog | None = None,
     ) -> None:
         super().__init__()
         self._lib = library
+        self._results_log = results_log
         self._on_start = on_start
         self._on_edit = on_edit
         self._on_rides = on_rides
@@ -185,10 +211,21 @@ class LibraryView(QWidget):
 
     def refresh(self) -> None:
         self.list.clear()
-        for w in self._lib.list():
+        workouts = self._lib.list()
+        history = {}
+        if self._results_log is not None:
+            history = workout_history(
+                self._results_log.load(), {w.name: w.total_duration_s for w in workouts}
+            )
+        for w in workouts:
             it = QListWidgetItem(self.list)
             it.setData(Qt.UserRole, w)
-            row = _WorkoutRow(w, on_start=self._on_start, on_edit=self._on_edit)
+            row = _WorkoutRow(
+                w,
+                on_start=self._on_start,
+                on_edit=self._on_edit,
+                history=history.get(w.name),
+            )
             it.setSizeHint(QSize(0, 110))
             self.list.addItem(it)
             self.list.setItemWidget(it, row)

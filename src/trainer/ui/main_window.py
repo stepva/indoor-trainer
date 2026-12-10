@@ -51,6 +51,7 @@ class MainWindow(QMainWindow):
             on_edit=self._open_builder,
             on_rides=self._show_rides,
             on_settings=self._show_settings,
+            results_log=self.results_log,
         )
         self.stack.addWidget(self.library_view)
 

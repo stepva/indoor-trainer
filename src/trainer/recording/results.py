@@ -111,6 +111,27 @@ class ResultsLog:
             log.exception("Failed to write results log")
 
 
+COMPLETED_FRACTION = 0.5  # rides shorter than this share of the plan count as abandoned
+
+
+def workout_history(
+    results: list[RideResult], durations: dict[str, int]
+) -> dict[str, tuple[int, float]]:
+    """Workout name -> (completed ride count, last completed start time).
+
+    `durations` maps workout name to planned length in seconds; rides of
+    workouts not in it are ignored.
+    """
+    out: dict[str, tuple[int, float]] = {}
+    for r in results:
+        planned = durations.get(r.workout_name)
+        if planned is None or r.duration_s < planned * COMPLETED_FRACTION:
+            continue
+        count, last = out.get(r.workout_name, (0, 0.0))
+        out[r.workout_name] = (count + 1, max(last, r.started_at_unix))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Backfill: import FIT files recorded before the results log existed
 # ---------------------------------------------------------------------------
