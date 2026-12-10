@@ -25,3 +25,7 @@ trainer.log*
 .idea/
 .vscode/
 *.swp
+
+# Packaging output
+build/
+dist/

@@ -14,9 +14,13 @@ dependencies = [
 [project.scripts]
 trainer = "trainer.app:main"
 trainer-dev = "trainer.dev:main"
+trainer-build = "trainer.build:main"
 
 [dependency-groups]
-dev = ["watchfiles>=0.21"]
+dev = [
+    "pyinstaller>=6.22.3",
+    "watchfiles>=0.21",
+]
 
 [build-system]
 requires = ["hatchling"]

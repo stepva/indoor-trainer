@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -11,7 +12,10 @@ from .model import Workout
 
 log = logging.getLogger(__name__)
 
-EXAMPLES_DIR = Path(__file__).resolve().parents[3] / "workout-examples"
+if getattr(sys, "frozen", False):  # PyInstaller build: bundled next to the code
+    EXAMPLES_DIR = Path(sys._MEIPASS) / "workout-examples"
+else:
+    EXAMPLES_DIR = Path(__file__).resolve().parents[3] / "workout-examples"
 
 
 def _slug(name: str) -> str:
