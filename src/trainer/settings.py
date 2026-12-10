@@ -9,11 +9,13 @@ from . import physics
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RIDES_DIR = PROJECT_ROOT / "rides"
+DEFAULT_WORKOUTS_DIR = PROJECT_ROOT / "workouts"
 
 DEFAULT_FTP_W = 200
 DEFAULT_COUNTDOWN_S = 15
 
 _RIDES_DIR_KEY = "rides_dir"
+_WORKOUTS_DIR_KEY = "workouts_dir"
 _FTP_KEY = "ftp_w"
 _SHOW_HR_KEY = "show_hr"
 _TRAINER_ADDR_KEY = "trainer_address"
@@ -43,6 +45,21 @@ def set_rides_dir(path: Path | None) -> None:
         s.remove(_RIDES_DIR_KEY)
     else:
         s.setValue(_RIDES_DIR_KEY, str(path))
+    s.sync()
+
+
+def get_workouts_dir() -> Path:
+    value = _store().value(_WORKOUTS_DIR_KEY, "", type=str)
+    return Path(value).expanduser() if value else DEFAULT_WORKOUTS_DIR
+
+
+def set_workouts_dir(path: Path | None) -> None:
+    """Save a custom workouts folder, or None to go back to the default."""
+    s = _store()
+    if path is None or path == DEFAULT_WORKOUTS_DIR:
+        s.remove(_WORKOUTS_DIR_KEY)
+    else:
+        s.setValue(_WORKOUTS_DIR_KEY, str(path))
     s.sync()
 
 
@@ -93,7 +110,7 @@ def set_show_hr(show: bool) -> None:
 def reset_all() -> None:
     """Remove every saved setting so all getters return their defaults."""
     s = _store()
-    for key in (_RIDES_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
+    for key in (_RIDES_DIR_KEY, _WORKOUTS_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
                 _HR_ADDR_KEY, _HR_NAME_KEY, _MASS_KEY, _CDA_KEY, _CRR_KEY, _COUNTDOWN_KEY,
                 _AUTO_CONNECT_KEY):
         s.remove(key)

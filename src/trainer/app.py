@@ -41,7 +41,7 @@ def _make_icon() -> QIcon:
 
 def main() -> None:
     project_root = Path(__file__).resolve().parents[2]
-    workouts_dir = project_root / "workouts"
+    workouts_dir = settings.get_workouts_dir()
     rides_dir = settings.get_rides_dir()
 
     # Log to the terminal AND a rotating file, so crashes leave evidence

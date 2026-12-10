@@ -41,7 +41,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | Path | Role |
 |---|---|
 | `app.py` | Entry point: logging, `QApplication`, Fusion style + QSS theme, qasync loop, code-drawn app icon, opens `MainWindow` |
-| `settings.py` | `QSettings` getters/setters with defaults (rides folder, FTP) |
+| `settings.py` | `QSettings` getters/setters with defaults (rides/workouts folders, FTP) |
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
 | `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback |
 | `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
@@ -74,7 +74,8 @@ signals between screens. `MainWindow` is the only place that knows about more th
   ride's FTP snapshot at start. Bias, the 30 W floor and trainer clamping apply to the resulting watts.
 - Files carry `"format": 2` (`model.FORMAT_VERSION`). `Workout.from_dict` raises on anything else and
   `WorkoutLibrary.list` skips such files with a logged warning; old absolute-watts files are not migrated.
-- Storage: `workouts/<slug>.json`. Renaming in the builder deletes the old file (`save(old_name=...)`).
+- Storage: `<workouts folder>/<slug>.json` (default `<project>/workouts`, configurable in Settings;
+  `MainWindow._change_workouts_dir` repoints the shared `WorkoutLibrary.root` and seeds examples if empty). Renaming in the builder deletes the old file (`save(old_name=...)`).
   `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library) except
   the bundled `ftp-ramp-test.json` and `20-min-sweet-spot.json`.
 - `Workout.ftp_test` flags FTP-test workouts (see FTP below); it is only written to JSON when true.

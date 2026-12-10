@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import physics, settings
-from ..settings import DEFAULT_RIDES_DIR
+from ..settings import DEFAULT_RIDES_DIR, DEFAULT_WORKOUTS_DIR
 from . import theme
 from .widgets import ToggleSwitch
 
@@ -91,11 +91,14 @@ class SettingsView(QWidget):
     def __init__(
         self,
         rides_dir: Path,
+        workouts_dir: Path,
         on_back: Callable[[], None],
         on_rides_dir_changed: Callable[[Path | None], None],
+        on_workouts_dir_changed: Callable[[Path | None], None],
     ) -> None:
         super().__init__()
         self._on_changed = on_rides_dir_changed
+        self._on_workouts_changed = on_workouts_dir_changed
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(20, 18, 20, 0)
@@ -212,6 +215,15 @@ class SettingsView(QWidget):
             "Rides folder", "", choose, self.reset_btn
         )
         self.path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        choose_workouts = QPushButton("Choose…")
+        choose_workouts.clicked.connect(self._choose_workouts)
+        self.workouts_reset_btn = QPushButton("Reset")
+        self.workouts_reset_btn.setToolTip("Go back to the default workouts folder")
+        self.workouts_reset_btn.clicked.connect(lambda *_: self._on_workouts_changed(None))
+        self.workouts_path_label = storage.add_row(
+            "Workouts folder", "", choose_workouts, self.workouts_reset_btn
+        )
+        self.workouts_path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         root.addWidget(storage)
         root.addSpacing(16)
 
@@ -258,13 +270,14 @@ class SettingsView(QWidget):
         self.reset_all_btn.clicked.connect(self._reset_all)
         danger.add_row(
             "Reset all settings",
-            "Restore every setting to its default. Your rides are kept.",
+            "Restore every setting to its default. Your rides and workouts are kept.",
             self.reset_all_btn,
         )
         root.addWidget(danger)
         root.addStretch(1)
 
         self.set_rides_dir(rides_dir)
+        self.set_workouts_dir(workouts_dir)
         self._refresh_trainer()
 
     def showEvent(self, event) -> None:  # noqa: N802
@@ -293,7 +306,7 @@ class SettingsView(QWidget):
         answer = QMessageBox.question(
             self,
             "Reset all settings",
-            "Reset all settings to their defaults?\n\nExisting rides are not deleted or moved.",
+            "Reset all settings to their defaults?\n\nExisting rides and workouts are not deleted or moved.",
             QMessageBox.Reset | QMessageBox.Cancel,
             QMessageBox.Cancel,
         )
@@ -301,6 +314,8 @@ class SettingsView(QWidget):
             return
         if settings.get_rides_dir() != DEFAULT_RIDES_DIR:
             self._on_changed(None)
+        if settings.get_workouts_dir() != DEFAULT_WORKOUTS_DIR:
+            self._on_workouts_changed(None)
         self.ftp_spin.blockSignals(True)
         self.ftp_spin.setValue(settings.DEFAULT_FTP_W)
         self.ftp_spin.blockSignals(False)
@@ -332,3 +347,13 @@ class SettingsView(QWidget):
         chosen = QFileDialog.getExistingDirectory(self, "Choose rides folder", start)
         if chosen:
             self._on_changed(Path(chosen))
+
+    def set_workouts_dir(self, path: Path) -> None:
+        self.workouts_path_label.setText(str(path))
+        self.workouts_reset_btn.setEnabled(path != DEFAULT_WORKOUTS_DIR)
+
+    def _choose_workouts(self) -> None:
+        start = self.workouts_path_label.text()
+        chosen = QFileDialog.getExistingDirectory(self, "Choose workouts folder", start)
+        if chosen:
+            self._on_workouts_changed(Path(chosen))

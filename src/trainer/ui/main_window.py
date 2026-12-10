@@ -76,8 +76,10 @@ class MainWindow(QMainWindow):
 
         self.settings_view = SettingsView(
             rides_dir,
+            workouts_dir,
             on_back=self._show_library,
             on_rides_dir_changed=self._change_rides_dir,
+            on_workouts_dir_changed=self._change_workouts_dir,
         )
         self.stack.addWidget(self.settings_view)
 
@@ -124,6 +126,20 @@ class MainWindow(QMainWindow):
         backfill_from_fit_dir(self.results_log, new_dir)
         self.rides_view.refresh()
         self.settings_view.set_rides_dir(new_dir)
+
+    def _change_workouts_dir(self, path: Path | None) -> None:
+        """Persist the new workouts folder and reload the library from it (None = default)."""
+        new_dir = path or settings.DEFAULT_WORKOUTS_DIR
+        try:
+            new_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            QMessageBox.warning(self, "Folder unavailable", f"Could not use {new_dir}:\n{exc}")
+            return
+        settings.set_workouts_dir(path)
+        self.library.root = new_dir
+        self.library.seed_if_empty()
+        self.library_view.refresh()
+        self.settings_view.set_workouts_dir(new_dir)
 
     def _open_builder(self, workout: Workout | None) -> None:
         wk = workout if workout is not None else Workout(name="New Workout")
