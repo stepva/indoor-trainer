@@ -7,7 +7,7 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
 
 ## Run / develop
 
-- `uv sync`, then `uv run trainer` (entry point `trainer.app:main`). Python >=3.11.
+- `uv run trainer` (entry point `trainer.app:main`; `uv run` syncs dependencies, including the `dev` group, first). Python >=3.11.
 - `uv run trainer-dev` (`trainer.dev`, needs the `dev` group's `watchfiles`) restarts the app on saved `.py`
   changes under `src/`; Cmd+R restarts on demand (exit code 75, enabled by the `TRAINER_DEV` env var in
   `MainWindow._setup_dev_mode`). Normal runs are unaffected.

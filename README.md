@@ -11,8 +11,7 @@ No accounts, no cloud — everything is on your Macbook.
 
 ```bash
 cd indoor-trainer
-uv sync       # first time
-uv run trainer
+uv run trainer   # installs dependencies on first run
 ```
 
 On first launch macOS will ask for **Bluetooth** permission for the Python
