@@ -10,6 +10,7 @@ Layout (top -> bottom; no header — name/date live on the Strava activity):
     (no HR recorded → the HR tile is dropped and the other 4 are centered)
   • Footer strip: NP · IF · TSS · work kJ · best 1' · max HR
 """
+
 from __future__ import annotations
 
 import logging
@@ -290,9 +291,7 @@ class SummaryCard(QWidget):
     # -- export ----------------------------------------------------------
 
     def render_image(self, scale: float = EXPORT_SCALE) -> QImage:
-        img = QImage(
-            int(DESIGN_W * scale), int(DESIGN_H * scale), QImage.Format_ARGB32_Premultiplied
-        )
+        img = QImage(int(DESIGN_W * scale), int(DESIGN_H * scale), QImage.Format_ARGB32_Premultiplied)
         img.fill(QColor(theme.BG))
         p = QPainter(img)
         p.setRenderHint(QPainter.Antialiasing)
@@ -371,9 +370,7 @@ class SummaryCard(QWidget):
         if segments:
             total_s = max(ride_s, 1)
         else:
-            total_s = max(
-                self._workout.total_duration_s if self._workout else 0, ride_s, 1
-            )
+            total_s = max(self._workout.total_duration_s if self._workout else 0, ride_s, 1)
             if self._workout is not None:
                 segments, _, _ = build_profile_segments(self._workout, s.ftp_w)
         peak_plan = max((seg.avg_w for seg in segments), default=0)
@@ -412,9 +409,7 @@ class SummaryCard(QWidget):
             p.drawRoundedRect(rr, 2, 2)
 
         # HR trace (own 0..max scale, drawn first so power sits on top).
-        hr_pts = [
-            (rec.t_s, float(rec.hr_bpm)) for rec in self._records if rec.hr_bpm is not None
-        ]
+        hr_pts = [(rec.t_s, float(rec.hr_bpm)) for rec in self._records if rec.hr_bpm is not None]
         if len(hr_pts) > 2:
             hr_max = max(v for _, v in hr_pts) * 1.15
             smoothed = _smooth([v for _, v in hr_pts])
@@ -496,13 +491,25 @@ class SummaryCard(QWidget):
         s = self._stats
         assert s is not None
         tiles: list[tuple[str, str, str, str]] = [  # label, value, unit, accent
-            ("Time", _fmt_hms(s.duration_s), "h:mm:ss" if s.duration_s >= 3600 else "m:ss",
-             theme.ACCENT_TIME),
+            (
+                "Time",
+                _fmt_hms(s.duration_s),
+                "h:mm:ss" if s.duration_s >= 3600 else "m:ss",
+                theme.ACCENT_TIME,
+            ),
             ("Distance", f"{s.distance_km:.1f}", "km", theme.ACCENT_DIST),
-            ("Avg power", str(s.avg_power_w) if s.avg_power_w is not None else "—", "watts",
-             theme.ACCENT_POWER),
-            ("Cadence", str(s.avg_cadence_rpm) if s.avg_cadence_rpm is not None else "—", "rpm",
-             theme.ACCENT_CADENCE),
+            (
+                "Avg power",
+                str(s.avg_power_w) if s.avg_power_w is not None else "—",
+                "watts",
+                theme.ACCENT_POWER,
+            ),
+            (
+                "Cadence",
+                str(s.avg_cadence_rpm) if s.avg_cadence_rpm is not None else "—",
+                "rpm",
+                theme.ACCENT_CADENCE,
+            ),
         ]
         # A ride with no HR at all (no strap/watch) drops the tile instead of
         # showing an empty "—".
@@ -518,9 +525,7 @@ class SummaryCard(QWidget):
             tile = QRectF(x0 + i * (tw + gap), r.top(), tw, r.height())
             self._paint_tile(p, tile, label, value, unit, accent)
 
-    def _paint_tile(
-        self, p: QPainter, r: QRectF, label: str, value: str, unit: str, accent: str
-    ) -> None:
+    def _paint_tile(self, p: QPainter, r: QRectF, label: str, value: str, unit: str, accent: str) -> None:
         path = QPainterPath()
         path.addRoundedRect(r, 12, 12)
         p.fillPath(path, QBrush(QColor(theme.BG_CARD)))
@@ -560,9 +565,7 @@ class SummaryCard(QWidget):
             unit,
         )
 
-        value_rect = QRectF(
-            inner.left(), inner.top() + 16, inner.width(), inner.height() - 32
-        )
+        value_rect = QRectF(inner.left(), inner.top() + 16, inner.width(), inner.height() - 32)
         # Auto-fit the value. Apply the tighter of the width/height limits each
         # pass: metrics don't scale exactly with size, so shrinking for one limit
         # at a time can use up the passes and never check the other.
@@ -646,9 +649,7 @@ class SummaryView(QWidget):
         )
         header.addWidget(title)
         self.status = QLabel("")
-        self.status.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
+        self.status.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
         header.addWidget(self.status)
         header.addStretch(1)
         root.addLayout(header)

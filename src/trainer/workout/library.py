@@ -1,4 +1,5 @@
 """On-disk workout library: one JSON file per workout in `workouts/`."""
+
 from __future__ import annotations
 
 import json

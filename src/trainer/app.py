@@ -1,4 +1,5 @@
 """Application entry point: wire Qt + asyncio (qasync) and open the main window."""
+
 from __future__ import annotations
 
 import asyncio
@@ -28,8 +29,14 @@ def _make_icon() -> QIcon:
     p.drawRoundedRect(QRectF(32, 32, size - 64, size - 64), 100, 100)
     # Lightning bolt
     bolt = QPolygonF(
-        [QPointF(290, 80), QPointF(150, 290), QPointF(240, 290),
-         QPointF(210, 435), QPointF(365, 215), QPointF(270, 215)]
+        [
+            QPointF(290, 80),
+            QPointF(150, 290),
+            QPointF(240, 290),
+            QPointF(210, 435),
+            QPointF(365, 215),
+            QPointF(270, 215),
+        ]
     )
     p.setBrush(QColor("#f59e0b"))
     p.drawPolygon(bolt)
@@ -47,9 +54,7 @@ def main() -> None:
 
     log_dir = settings.log_dir()
     log_dir.mkdir(parents=True, exist_ok=True)
-    file_handler = RotatingFileHandler(
-        log_dir / settings.LOG_FILE_NAME, maxBytes=1_000_000, backupCount=3
-    )
+    file_handler = RotatingFileHandler(log_dir / settings.LOG_FILE_NAME, maxBytes=1_000_000, backupCount=3)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
@@ -57,9 +62,7 @@ def main() -> None:
     )
 
     def _log_uncaught(exc_type, exc, tb):
-        logging.getLogger("trainer").critical(
-            "Uncaught exception", exc_info=(exc_type, exc, tb)
-        )
+        logging.getLogger("trainer").critical("Uncaught exception", exc_info=(exc_type, exc, tb))
         sys.__excepthook__(exc_type, exc, tb)
 
     sys.excepthook = _log_uncaught

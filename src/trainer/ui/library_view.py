@@ -1,4 +1,5 @@
 """Library view: list workouts with a preview thumbnail and a Start button."""
+
 from __future__ import annotations
 
 import subprocess
@@ -133,16 +134,12 @@ class _WorkoutRow(QFrame):
         if workout.ftp_test:
             meta_bits.append("FTP test")
         meta = QLabel("  ·  ".join(meta_bits))
-        meta.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
+        meta.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
         info.addWidget(name)
         info.addWidget(meta)
         if history is not None:
             done = QLabel(_history_text(history))
-            done.setStyleSheet(
-                f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-            )
+            done.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
             info.addWidget(done)
         info.addStretch(1)
         h.addLayout(info, 1)
@@ -259,9 +256,7 @@ class ImportExamplesDialog(QDialog):
         n = sum(b.isChecked() for b in self._boxes)
         all_on = bool(self._boxes) and n == len(self._boxes)
         self.toggle_all_btn.setText("Select none" if all_on else "Select all")
-        self.import_btn.setText(
-            f"Add {n} workout{'s' if n != 1 else ''}" if n else "Add workouts"
-        )
+        self.import_btn.setText(f"Add {n} workout{'s' if n != 1 else ''}" if n else "Add workouts")
         self.import_btn.setEnabled(n > 0)
 
 
@@ -322,7 +317,7 @@ class LibraryView(QWidget):
         root.addLayout(header)
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search workouts (name or step, e.g. \"threshold\", \"vo2\")")
+        self.search.setPlaceholderText('Search workouts (name or step, e.g. "threshold", "vo2")')
         self.search.setClearButtonEnabled(True)
         self.search.setMinimumHeight(36)
         self.search.textChanged.connect(lambda *_: self._apply_filter())
@@ -374,9 +369,7 @@ class LibraryView(QWidget):
             "Your library is empty.\nStart with some ready-made workouts, or create your own with + New workout."
         )
         empty_text.setAlignment(Qt.AlignCenter)
-        empty_text.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 15px; background: transparent;"
-        )
+        empty_text.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 15px; background: transparent;")
         empty_col.addWidget(empty_text)
         self.empty_import_btn = QPushButton("Browse starter workouts")
         self.empty_import_btn.setProperty("primary", True)
@@ -455,9 +448,7 @@ class LibraryView(QWidget):
         n = len(skipped)
         msg = f"Couldn't load {n} workout{'s' if n != 1 else ''}, please check the workout files"
         self.skipped_label.setText(
-            f'<a href="#" style="color: {theme.DANGER_MUTED}; text-decoration: none;">{msg}</a>'
-            if n
-            else ""
+            f'<a href="#" style="color: {theme.DANGER_MUTED}; text-decoration: none;">{msg}</a>' if n else ""
         )
         self.skipped_label.setToolTip("\n".join(f"{name}: {why}" for name, why in skipped))
         self.skipped_label.setVisible(bool(n))

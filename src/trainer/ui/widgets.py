@@ -1,4 +1,5 @@
 """Reusable visual widgets: large metric tiles + workout-profile bar."""
+
 from __future__ import annotations
 
 import subprocess
@@ -167,8 +168,10 @@ class MetricTile(QWidget):
 
         # Accent glow at the top
         glow = QLinearGradient(0, rect.top(), 0, rect.top() + rect.height() * 0.5)
-        a1 = QColor(self._accent); a1.setAlpha(80)
-        a2 = QColor(self._accent); a2.setAlpha(0)
+        a1 = QColor(self._accent)
+        a1.setAlpha(80)
+        a2 = QColor(self._accent)
+        a2.setAlpha(0)
         glow.setColorAt(0.0, a1)
         glow.setColorAt(1.0, a2)
         p.fillPath(path, QBrush(glow))

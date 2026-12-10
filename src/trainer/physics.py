@@ -6,16 +6,17 @@ Zwift Cog there's only one ratio), so it tracks cadence, not effort. We want
     P = ½·ρ·CdA·v³  +  Crr·m·g·v
 for v, given the rider's instantaneous power.
 """
+
 from __future__ import annotations
 
 # Defaults chosen for "average road cyclist on the hoods, flat tarmac, no wind".
 # Mass, CdA and Crr can be overridden from the Settings screen.
-DEFAULT_MASS_KG     = 82.0    # rider + bike
-DEFAULT_CRR         = 0.005   # rolling resistance coefficient
-DEFAULT_CDA         = 0.30    # drag-area product (m²)
-DEFAULT_AIR_DENSITY = 1.225   # kg/m³ at sea level, 15 °C
-DRIVETRAIN_LOSS     = 0.02    # 2% — power that doesn't reach the road
-GRAVITY             = 9.81
+DEFAULT_MASS_KG = 82.0  # rider + bike
+DEFAULT_CRR = 0.005  # rolling resistance coefficient
+DEFAULT_CDA = 0.30  # drag-area product (m²)
+DEFAULT_AIR_DENSITY = 1.225  # kg/m³ at sea level, 15 °C
+DRIVETRAIN_LOSS = 0.02  # 2% — power that doesn't reach the road
+GRAVITY = 9.81
 
 
 def virtual_speed_kph(

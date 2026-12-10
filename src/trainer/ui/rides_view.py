@@ -1,4 +1,5 @@
 """Past rides view: history of finished rides from the results log."""
+
 from __future__ import annotations
 
 import logging
@@ -50,9 +51,7 @@ class _RideRow(QFrame):
             f"color: {theme.TEXT}; font-size: 15px; font-weight: 600; background: transparent;"
         )
         when = QLabel(time.strftime("%a %d %b %Y · %H:%M", time.localtime(result.started_at_unix)))
-        when.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
+        when.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
         info.addWidget(name)
         info.addWidget(when)
         info.addStretch(1)
@@ -188,9 +187,7 @@ class RidesView(QWidget):
                 if p.exists() and not QFile.moveToTrash(str(p)):
                     log.warning("Could not move %s to the Trash", p)
                     if p.suffix == ".fit":
-                        QMessageBox.warning(
-                            self, "Delete failed", f"Could not move {p.name} to the Trash."
-                        )
+                        QMessageBox.warning(self, "Delete failed", f"Could not move {p.name} to the Trash.")
                         return
         self._log.remove(result)
         self.refresh()

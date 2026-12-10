@@ -1,4 +1,5 @@
 """Workout runner: drives the trainer's ERG target through the workout steps."""
+
 from __future__ import annotations
 
 import asyncio
@@ -22,6 +23,7 @@ class State(StrEnum):
 @dataclass
 class TickResult:
     """Outcome of a single 1 Hz tick."""
+
     target_w: int | None
     step_changed: bool
     finished: bool

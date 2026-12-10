@@ -5,6 +5,7 @@
 Output: dist/Indoor Trainer.app on macOS, dist/Indoor Trainer/ on Windows.
 Must be run on the OS you're building for.
 """
+
 from __future__ import annotations
 
 import sys
@@ -23,8 +24,10 @@ def main() -> None:
         [
             str(SPEC),
             "--noconfirm",
-            "--distpath", str(ROOT / "dist"),
-            "--workpath", str(ROOT / "build"),
+            "--distpath",
+            str(ROOT / "dist"),
+            "--workpath",
+            str(ROOT / "build"),
         ]
     )
 

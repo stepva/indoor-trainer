@@ -1,4 +1,5 @@
 """Write a Garmin-compatible FIT activity file from a recorded session."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -84,7 +85,7 @@ def write_fit(
         boundaries.append((cur_step, seg_start, len(records) - 1))
 
         for step_idx, a, b in boundaries:
-            seg = records[a:b + 1]
+            seg = records[a : b + 1]
             if not seg:
                 continue
             lap = LapMessage()

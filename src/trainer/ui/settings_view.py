@@ -1,4 +1,5 @@
 """Settings view: grouped cards of preferences."""
+
 from __future__ import annotations
 
 import subprocess
@@ -29,18 +30,14 @@ from .widgets import ToggleSwitch
 
 def _title_label(text: str) -> QLabel:
     lbl = QLabel(text)
-    lbl.setStyleSheet(
-        f"color: {theme.TEXT}; font-size: 14px; font-weight: 600; background: transparent;"
-    )
+    lbl.setStyleSheet(f"color: {theme.TEXT}; font-size: 14px; font-weight: 600; background: transparent;")
     return lbl
 
 
 def _hint_label(text: str) -> QLabel:
     lbl = QLabel(text)
     lbl.setWordWrap(True)
-    lbl.setStyleSheet(
-        f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-    )
+    lbl.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
     return lbl
 
 
@@ -193,14 +190,10 @@ class SettingsView(QWidget):
         )
         self.forget_btn = QPushButton("Forget")
         self.forget_btn.clicked.connect(self._forget_trainer)
-        self.trainer_label = devices.add_row(
-            "Remembered trainer", "", self.forget_btn
-        )
+        self.trainer_label = devices.add_row("Remembered trainer", "", self.forget_btn)
         self.forget_hr_btn = QPushButton("Forget")
         self.forget_hr_btn.clicked.connect(self._forget_hr)
-        self.hr_device_label = devices.add_row(
-            "Remembered heart rate sensor", "", self.forget_hr_btn
-        )
+        self.hr_device_label = devices.add_row("Remembered heart rate sensor", "", self.forget_hr_btn)
         root.addWidget(devices)
         root.addSpacing(16)
 
@@ -212,9 +205,7 @@ class SettingsView(QWidget):
         self.reset_btn = QPushButton("Reset")
         self.reset_btn.setToolTip("Go back to the default rides folder")
         self.reset_btn.clicked.connect(lambda *_: self._on_changed(None))
-        self.path_label = storage.add_row(
-            "Rides folder", "", choose, self.reset_btn
-        )
+        self.path_label = storage.add_row("Rides folder", "", choose, self.reset_btn)
         self.path_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         choose_workouts = QPushButton("Choose…")
         choose_workouts.clicked.connect(self._choose_workouts)
@@ -228,9 +219,7 @@ class SettingsView(QWidget):
         show_log = QPushButton("Show")
         show_log.setToolTip("Reveal the log file, e.g. to send it along with a bug report")
         show_log.clicked.connect(self._show_log)
-        log_label = storage.add_row(
-            "Log file", str(settings.log_dir() / settings.LOG_FILE_NAME), show_log
-        )
+        log_label = storage.add_row("Log file", str(settings.log_dir() / settings.LOG_FILE_NAME), show_log)
         log_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         root.addWidget(storage)
         root.addSpacing(16)
@@ -240,15 +229,42 @@ class SettingsView(QWidget):
         advanced = _Card()
         self._physics_spins: list[tuple[QDoubleSpinBox, float]] = []
         for title_text, hint_text, lo, hi, step, decimals, suffix, default, get, put in (
-            ("Rider + bike mass", "Total weight, used to estimate speed from power.",
-             30.0, 250.0, 0.5, 1, " kg", physics.DEFAULT_MASS_KG,
-             settings.get_mass_kg, settings.set_mass_kg),
-            ("Drag area (CdA)", "Lower is more aerodynamic. Hoods is about 0.30.",
-             0.10, 0.80, 0.01, 3, " m²", physics.DEFAULT_CDA,
-             settings.get_cda, settings.set_cda),
-            ("Rolling resistance (Crr)", "Tyre and road friction. Smooth tarmac is about 0.005.",
-             0.001, 0.030, 0.0005, 4, "", physics.DEFAULT_CRR,
-             settings.get_crr, settings.set_crr),
+            (
+                "Rider + bike mass",
+                "Total weight, used to estimate speed from power.",
+                30.0,
+                250.0,
+                0.5,
+                1,
+                " kg",
+                physics.DEFAULT_MASS_KG,
+                settings.get_mass_kg,
+                settings.set_mass_kg,
+            ),
+            (
+                "Drag area (CdA)",
+                "Lower is more aerodynamic. Hoods is about 0.30.",
+                0.10,
+                0.80,
+                0.01,
+                3,
+                " m²",
+                physics.DEFAULT_CDA,
+                settings.get_cda,
+                settings.set_cda,
+            ),
+            (
+                "Rolling resistance (Crr)",
+                "Tyre and road friction. Smooth tarmac is about 0.005.",
+                0.001,
+                0.030,
+                0.0005,
+                4,
+                "",
+                physics.DEFAULT_CRR,
+                settings.get_crr,
+                settings.set_crr,
+            ),
         ):
             spin = QDoubleSpinBox()
             spin.setRange(lo, hi)
@@ -299,10 +315,18 @@ class SettingsView(QWidget):
 
     def _refresh_trainer(self) -> None:
         for saved, label, btn, empty in (
-            (settings.get_trainer(), self.trainer_label, self.forget_btn,
-             "None remembered. The next trainer you connect is saved."),
-            (settings.get_hr_device(), self.hr_device_label, self.forget_hr_btn,
-             "None remembered. The next sensor you connect is saved."),
+            (
+                settings.get_trainer(),
+                self.trainer_label,
+                self.forget_btn,
+                "None remembered. The next trainer you connect is saved.",
+            ),
+            (
+                settings.get_hr_device(),
+                self.hr_device_label,
+                self.forget_hr_btn,
+                "None remembered. The next sensor you connect is saved.",
+            ),
         ):
             label.setText((saved[1] or saved[0]) if saved else empty)
             btn.setEnabled(saved is not None)

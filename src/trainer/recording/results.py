@@ -6,6 +6,7 @@ flagged `ftp_test` (older files without the flag fall back to the name looking
 like an FTP/ramp test), using the ramp-test convention:
 FTP = 0.75 x best 1-minute power.
 """
+
 from __future__ import annotations
 
 import json
@@ -125,9 +126,7 @@ class ResultsLog:
 COMPLETED_FRACTION = 0.5  # rides shorter than this share of the plan count as abandoned
 
 
-def workout_history(
-    results: list[RideResult], durations: dict[str, int]
-) -> dict[str, tuple[int, float]]:
+def workout_history(results: list[RideResult], durations: dict[str, int]) -> dict[str, tuple[int, float]]:
     """Workout name -> (completed ride count, last completed start time).
 
     `durations` maps workout name to planned length in seconds; rides of

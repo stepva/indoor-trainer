@@ -8,6 +8,7 @@ Layout (top → bottom):
   • Step caption
   • Start / Pause / Skip / Finish controls
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -98,19 +99,34 @@ class _ConnectChip(QPushButton):
         """state: 'idle' (click to connect), 'busy' (scanning), 'connected'."""
         self._state = state
         dot, text, fg, bg, border, hover = {
-            "idle": ("○", f"Connect {self._name}", theme.PRIMARY_HOVER,
-                     "rgba(91,141,239,0.12)", "1px solid rgba(91,141,239,0.45)",
-                     "rgba(91,141,239,0.24)"),
-            "busy": ("◌", f"Scanning for {self._name}…", theme.TEXT_DIM,
-                     theme.BG_CARD, f"1px solid {theme.BORDER}", theme.BG_CARD),
-            "connected": ("●", f"{self._name[0].upper()}{self._name[1:]} connected", theme.TEXT,
-                          theme.BG_CARD, f"1px solid {theme.ACCENT_CADENCE}", theme.BG_CARD),
+            "idle": (
+                "○",
+                f"Connect {self._name}",
+                theme.PRIMARY_HOVER,
+                "rgba(91,141,239,0.12)",
+                "1px solid rgba(91,141,239,0.45)",
+                "rgba(91,141,239,0.24)",
+            ),
+            "busy": (
+                "◌",
+                f"Scanning for {self._name}…",
+                theme.TEXT_DIM,
+                theme.BG_CARD,
+                f"1px solid {theme.BORDER}",
+                theme.BG_CARD,
+            ),
+            "connected": (
+                "●",
+                f"{self._name[0].upper()}{self._name[1:]} connected",
+                theme.TEXT,
+                theme.BG_CARD,
+                f"1px solid {theme.ACCENT_CADENCE}",
+                theme.BG_CARD,
+            ),
         }[state]
         self.setText(f"{dot}  {text}")
         self.setCursor(Qt.PointingHandCursor if state == "idle" else Qt.ArrowCursor)
-        self.setToolTip(
-            f"Click to scan for your {self._name}" if state == "idle" else ""
-        )
+        self.setToolTip(f"Click to scan for your {self._name}" if state == "idle" else "")
         self.setStyleSheet(
             f"QPushButton {{ color: {fg}; background: {bg}; border: {border};"
             f" border-radius: 10px; padding: 0 14px; font-size: 13px;"
@@ -201,9 +217,7 @@ class RideView(QWidget):
         )
         top.addWidget(self.title)
         self.subtitle = QLabel("")
-        self.subtitle.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;"
-        )
+        self.subtitle.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
         top.addWidget(self.subtitle)
         top.addStretch(1)
         self.connect_trainer_btn = _ConnectChip("trainer")
@@ -239,16 +253,14 @@ class RideView(QWidget):
         countdown_page = QWidget()
         cd_layout = QHBoxLayout(countdown_page)
         cd_layout.setContentsMargins(0, 0, 0, 0)
-        self.countdown_tile = MetricTile(
-            "Get on the bike", "starting in", theme.ACCENT_TARGET, max_chars=2
-        )
+        self.countdown_tile = MetricTile("Get on the bike", "starting in", theme.ACCENT_TARGET, max_chars=2)
         self.countdown_tile.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         cd_layout.addWidget(self.countdown_tile)
 
         # Stack — defaults to tiles page; we flip to countdown on Start.
         self.metrics_stack = QStackedWidget()
-        self.metrics_stack.addWidget(tiles_page)       # index 0
-        self.metrics_stack.addWidget(countdown_page)   # index 1
+        self.metrics_stack.addWidget(tiles_page)  # index 0
+        self.metrics_stack.addWidget(countdown_page)  # index 1
         root.addWidget(self.metrics_stack, 1)
 
         # Workout profile bar (THE progress visualization)
@@ -257,9 +269,7 @@ class RideView(QWidget):
 
         # Step caption
         self.step_caption = QLabel("")
-        self.step_caption.setStyleSheet(
-            f"color: {theme.TEXT_DIM}; font-size: 13px; background: transparent;"
-        )
+        self.step_caption.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 13px; background: transparent;")
         root.addWidget(self.step_caption)
 
         # Controls
@@ -305,9 +315,14 @@ class RideView(QWidget):
         # Keyboard must never "click" a focused button by accident (spacebar
         # activating Back once navigated a rider out of a live workout).
         for b in (
-            back, self.connect_trainer_btn, self.connect_hr_btn,
-            self.start_btn, self.pause_btn, self.lap_btn,
-            self.cooldown_btn, self.finish_btn,
+            back,
+            self.connect_trainer_btn,
+            self.connect_hr_btn,
+            self.start_btn,
+            self.pause_btn,
+            self.lap_btn,
+            self.cooldown_btn,
+            self.finish_btn,
         ):
             b.setFocusPolicy(Qt.NoFocus)
 
@@ -442,9 +457,7 @@ class RideView(QWidget):
             self.runner.last_target_w = None
             self.status.setText("Trainer reconnected · ERG target restored.")
         else:
-            self.status.setText(
-                f"Trainer ready · power range {self.ftms.min_w}–{self.ftms.max_w} W."
-            )
+            self.status.setText(f"Trainer ready · power range {self.ftms.min_w}–{self.ftms.max_w} W.")
 
     def _maybe_auto_connect(self) -> None:
         if not settings.get_auto_connect():
@@ -488,9 +501,7 @@ class RideView(QWidget):
         if self._in_countdown:
             self._cancel_countdown()  # don't start a workout with no trainer
         self._refresh_buttons()
-        self.status.setText(
-            "Trainer disconnected · click Connect trainer to reconnect (Space pauses)."
-        )
+        self.status.setText("Trainer disconnected · click Connect trainer to reconnect (Space pauses).")
 
     def _clear_bike(self) -> None:
         self.recorder.last_power = None
@@ -512,7 +523,8 @@ class RideView(QWidget):
 
     async def _scan_and_connect_hr(self, auto: bool = False) -> None:
         self.status.setText(
-            "Looking for your HR sensor…" if auto
+            "Looking for your HR sensor…"
+            if auto
             else "Scanning for HR devices (put your watch into Broadcast HR)…"
         )
         try:
@@ -532,16 +544,16 @@ class RideView(QWidget):
             self.status.setText("Remembered HR sensor not found · click Connect HR.")
             return
         if not devices:
-            QMessageBox.information(self, "No HR devices", "Couldn't find an HR device. Make sure your watch is broadcasting.")
+            QMessageBox.information(
+                self, "No HR devices", "Couldn't find an HR device. Make sure your watch is broadcasting."
+            )
             return
         if device is None:
             device = await self._pick_device("Pick HR sensor", devices)
         if device is None:
             return
         try:
-            await self.hrm.connect(
-                device, on_hr=self._hr_value.emit, on_drop=self._hr_dropped.emit
-            )
+            await self.hrm.connect(device, on_hr=self._hr_value.emit, on_drop=self._hr_dropped.emit)
         except Exception as exc:
             if auto:
                 self.status.setText("HR connection failed · click Connect HR.")
@@ -834,9 +846,7 @@ class RideView(QWidget):
         if r.last_power is not None:
             self.t_power.set_value(str(r.last_power))
             self.t_power.set_accent(
-                theme.zone_color_for_watts(
-                    r.last_power, self._ride_ftp or settings.get_ftp()
-                ).name()
+                theme.zone_color_for_watts(r.last_power, self._ride_ftp or settings.get_ftp()).name()
             )
         if r.last_cadence is not None:
             self.t_cadence.set_value(f"{int(r.last_cadence)}")

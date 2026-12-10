@@ -1,43 +1,44 @@
 """Visual theme: palette, training-zone colors, and the global Qt stylesheet."""
+
 from __future__ import annotations
 
 from PySide6.QtGui import QColor
 
 # ---------- Palette ----------------------------------------------------------
 
-BG          = "#0e1014"   # window background
-BG_ELEVATED = "#161922"   # slightly lighter band
-BG_CARD     = "#1c2030"   # card / tile
-BORDER      = "#272c3a"   # subtle separators
-TEXT        = "#e6e8ee"
-TEXT_DIM    = "#9aa1ad"
-TEXT_MUTED  = "#6a7180"
+BG = "#0e1014"  # window background
+BG_ELEVATED = "#161922"  # slightly lighter band
+BG_CARD = "#1c2030"  # card / tile
+BORDER = "#272c3a"  # subtle separators
+TEXT = "#e6e8ee"
+TEXT_DIM = "#9aa1ad"
+TEXT_MUTED = "#6a7180"
 
 # Metric accents
-ACCENT_POWER    = "#4fc3f7"   # cyan/blue
-ACCENT_TARGET   = "#ffb74d"   # amber
-ACCENT_HR       = "#ff5e6c"   # red
-ACCENT_CADENCE  = "#67e8a3"   # green
-ACCENT_SPEED    = "#b794f4"   # purple
-ACCENT_TIME     = "#a3b1c6"   # slate
-ACCENT_DIST     = "#facc15"   # gold
+ACCENT_POWER = "#4fc3f7"  # cyan/blue
+ACCENT_TARGET = "#ffb74d"  # amber
+ACCENT_HR = "#ff5e6c"  # red
+ACCENT_CADENCE = "#67e8a3"  # green
+ACCENT_SPEED = "#b794f4"  # purple
+ACCENT_TIME = "#a3b1c6"  # slate
+ACCENT_DIST = "#facc15"  # gold
 
 PRIMARY = "#5b8def"
 PRIMARY_HOVER = "#6e9cff"
-DANGER  = "#ef4444"
+DANGER = "#ef4444"
 DANGER_MUTED = "#c27b7b"  # quiet warnings
 
 
 # ---------- Training-zone palette (Coggan 7-zone, thresholds in % of FTP) ----
 
 ZONE_COLORS = [
-    ("#5a6470", 55),   # Z1 Active recovery
-    ("#3b82f6", 75),   # Z2 Endurance
-    ("#10b981", 90),   # Z3 Tempo
+    ("#5a6470", 55),  # Z1 Active recovery
+    ("#3b82f6", 75),  # Z2 Endurance
+    ("#10b981", 90),  # Z3 Tempo
     ("#f59e0b", 105),  # Z4 Threshold
     ("#f97316", 120),  # Z5 VO2 max
     ("#ef4444", 150),  # Z6 Anaerobic
-    ("#a855f7", 9999), # Z7 Neuromuscular
+    ("#a855f7", 9999),  # Z7 Neuromuscular
 ]
 
 

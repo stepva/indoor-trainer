@@ -3,6 +3,7 @@
 Holds the latest values from the trainer and HRM, and produces one record
 per second with elapsed time, distance, and the runner's current target.
 """
+
 from __future__ import annotations
 
 import time
@@ -13,7 +14,7 @@ from ..physics import virtual_speed_kph
 
 @dataclass
 class Record:
-    t_s: float            # elapsed seconds since start
+    t_s: float  # elapsed seconds since start
     power_w: int | None
     cadence_rpm: int | None
     speed_kph: float | None

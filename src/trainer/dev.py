@@ -6,6 +6,7 @@ Restarts on saved .py changes under src/, or when the app exits with
 RESTART_EXIT_CODE (Cmd+R inside the app). Closing the window stops the
 launcher.
 """
+
 from __future__ import annotations
 
 import os
@@ -49,8 +50,11 @@ def main() -> None:
     reported = False
     try:
         for changes in watch(
-            SRC, watch_filter=PythonFilter(), debounce=300,
-            rust_timeout=500, yield_on_timeout=True,
+            SRC,
+            watch_filter=PythonFilter(),
+            debounce=300,
+            rust_timeout=500,
+            yield_on_timeout=True,
         ):
             code = proc.poll()
             if code == 0:

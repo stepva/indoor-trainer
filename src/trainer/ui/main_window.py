@@ -1,4 +1,5 @@
 """Main window: a stacked container that swaps between Library / Builder / Ride."""
+
 from __future__ import annotations
 
 import logging
@@ -185,10 +186,7 @@ class MainWindow(QMainWindow):
         current = settings.get_ftp()
         box = QMessageBox(self)
         box.setWindowTitle("Update FTP?")
-        box.setText(
-            f"Estimated FTP: {estimate} W (0.75 × best 1 min).\n"
-            f"Your current FTP is {current} W."
-        )
+        box.setText(f"Estimated FTP: {estimate} W (0.75 × best 1 min).\nYour current FTP is {current} W.")
         update = box.addButton("Update FTP", QMessageBox.AcceptRole)
         box.addButton("Keep current", QMessageBox.RejectRole)
         box.exec()
@@ -210,9 +208,7 @@ class MainWindow(QMainWindow):
         # Find the workout for the structure chart; names may have drifted, so
         # match loosely and fall back to traces-only if nothing fits.
         wanted = result.workout_name.strip().lower()
-        workout = next(
-            (w for w in self.library.list() if w.name.strip().lower() == wanted), None
-        )
+        workout = next((w for w in self.library.list() if w.name.strip().lower() == wanted), None)
         ftp = result.ftp_w or ftp_from_fit(fit_path) or settings.get_ftp()
         apply_plan_targets(records, workout, ftp)
         stats = compute_stats(

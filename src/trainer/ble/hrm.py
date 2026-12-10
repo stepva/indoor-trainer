@@ -3,6 +3,7 @@
 Works with any device broadcasting the HR profile, including Garmin watches
 in "Broadcast HR" mode and chest straps.
 """
+
 from __future__ import annotations
 
 import logging
@@ -43,9 +44,7 @@ class HrmClient:
     @staticmethod
     async def scan(timeout: float = 6.0) -> list[BLEDevice]:
         log.info("Scanning for HR devices for %ss…", timeout)
-        devices = await BleakScanner.discover(
-            timeout=timeout, service_uuids=[HR_SERVICE]
-        )
+        devices = await BleakScanner.discover(timeout=timeout, service_uuids=[HR_SERVICE])
         return list(devices)
 
     async def connect(

@@ -3,6 +3,7 @@
 Parses Indoor Bike Data notifications and writes ERG target power to the
 Fitness Machine Control Point.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -33,6 +34,7 @@ OP_STOP_PAUSE = 0x08
 @dataclass
 class BikeSample:
     """One Indoor Bike Data notification, decoded."""
+
     speed_kph: float | None = None
     cadence_rpm: float | None = None
     power_w: int | None = None
@@ -53,7 +55,7 @@ def _parse_indoor_bike_data(data: bytes) -> BikeSample:
     # Bit 0 is "More Data" — when 0, Instantaneous Speed (uint16, 0.01 km/h) IS present.
     if not (flags & 0x0001):
         if i + 2 <= len(data):
-            out.speed_kph = int.from_bytes(data[i:i + 2], "little") / 100.0
+            out.speed_kph = int.from_bytes(data[i : i + 2], "little") / 100.0
         i += 2
     # Bit 1: Average Speed
     if flags & 0x0002:
@@ -61,7 +63,7 @@ def _parse_indoor_bike_data(data: bytes) -> BikeSample:
     # Bit 2: Instantaneous Cadence (uint16, 0.5 rpm)
     if flags & 0x0004:
         if i + 2 <= len(data):
-            out.cadence_rpm = int.from_bytes(data[i:i + 2], "little") / 2.0
+            out.cadence_rpm = int.from_bytes(data[i : i + 2], "little") / 2.0
         i += 2
     # Bit 3: Average Cadence
     if flags & 0x0008:
@@ -75,7 +77,7 @@ def _parse_indoor_bike_data(data: bytes) -> BikeSample:
     # Bit 6: Instantaneous Power (sint16, watts)
     if flags & 0x0040:
         if i + 2 <= len(data):
-            out.power_w = int.from_bytes(data[i:i + 2], "little", signed=True)
+            out.power_w = int.from_bytes(data[i : i + 2], "little", signed=True)
         i += 2
     # Remaining fields are ignored (avg power, energy, HR, met. equiv., elapsed, remaining time)
     return out
@@ -97,9 +99,7 @@ class FtmsClient:
     async def scan(timeout: float = 6.0) -> list[BLEDevice]:
         """Find all advertising FTMS devices nearby."""
         log.info("Scanning for FTMS devices for %ss…", timeout)
-        devices = await BleakScanner.discover(
-            timeout=timeout, service_uuids=[FTMS_SERVICE]
-        )
+        devices = await BleakScanner.discover(timeout=timeout, service_uuids=[FTMS_SERVICE])
         return list(devices)
 
     async def connect(
@@ -180,9 +180,7 @@ class FtmsClient:
         client = client or self._client
         if not client:
             raise RuntimeError("Not connected")
-        await client.write_gatt_char(
-            FITNESS_MACHINE_CONTROL_POINT, payload, response=True
-        )
+        await client.write_gatt_char(FITNESS_MACHINE_CONTROL_POINT, payload, response=True)
 
     def _on_indoor_bike_data(self, _char, data: bytearray) -> None:
         sample = _parse_indoor_bike_data(bytes(data))

@@ -1,4 +1,5 @@
 """Workout builder: live preview, named blocks, and a step table."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -97,9 +98,7 @@ class WorkoutBuilderView(QWidget):
         nbl.addWidget(self.name_edit)
         nh.addLayout(nbl, 3)
         self.ftp_test_check = ToggleSwitch("FTP test")
-        self.ftp_test_check.setToolTip(
-            "After this workout, offer to update your FTP from the best 1 minute"
-        )
+        self.ftp_test_check.setToolTip("After this workout, offer to update your FTP from the best 1 minute")
         self.ftp_test_check.setChecked(workout.ftp_test)
         nh.addWidget(self.ftp_test_check, 0, Qt.AlignBottom)
         root.addWidget(name_card)
@@ -110,9 +109,7 @@ class WorkoutBuilderView(QWidget):
         self.preview = WorkoutBar()
         root.addWidget(self.preview)
         self.total_label = QLabel("")
-        self.total_label.setStyleSheet(
-            f"color: {theme.TEXT_DIM}; font-size: 12px; background: transparent;"
-        )
+        self.total_label.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 12px; background: transparent;")
         root.addWidget(self.total_label)
 
         # Steps table
@@ -271,8 +268,7 @@ class WorkoutBuilderView(QWidget):
         secs = wk.total_duration_s
         n = len(wk.steps)
         self.total_label.setText(
-            f"Total: {secs // 60} min {secs % 60:02d} s  ·  {n} steps  ·  "
-            f"targets are % of FTP ({ftp} W)"
+            f"Total: {secs // 60} min {secs % 60:02d} s  ·  {n} steps  ·  targets are % of FTP ({ftp} W)"
         )
         self.table.blockSignals(True)
         for r, step in enumerate(wk.steps):

@@ -1,4 +1,5 @@
 """Workout data model."""
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -15,7 +16,7 @@ StepKind = Literal["steady", "ramp", "free"]
 class Step:
     kind: StepKind = "steady"
     duration_s: int = 60
-    target_pct: float | None = 60      # for steady, % of FTP
+    target_pct: float | None = 60  # for steady, % of FTP
     ramp_from_pct: float | None = None  # for ramp, % of FTP
     ramp_to_pct: float | None = None
     label: str = ""

@@ -6,6 +6,7 @@ Run from the project root:
 
 Read-only: never modifies settings or the workout file.
 """
+
 from __future__ import annotations
 
 import json
@@ -92,7 +93,12 @@ def check(path: Path, ftp: int) -> int:
             zone = "-"
         rows.append((i, s.kind, fmt(s.duration_s), target, zone, s.label))
 
-    if w.steps and w.steps[-1].kind == "ramp" and w.steps[-1].ramp_to_pct and w.steps[-1].ramp_to_pct > (w.steps[-1].ramp_from_pct or 0):
+    if (
+        w.steps
+        and w.steps[-1].kind == "ramp"
+        and w.steps[-1].ramp_to_pct
+        and w.steps[-1].ramp_to_pct > (w.steps[-1].ramp_from_pct or 0)
+    ):
         warnings.append("last step ramps up; '-> Cooldown' jumps to the last step, so end on an easy step")
 
     print(f"{w.name}  ·  {fmt(w.total_duration_s)} total  ·  FTP used: {ftp} W  ·  ftp_test={w.ftp_test}")
@@ -100,9 +106,10 @@ def check(path: Path, ftp: int) -> int:
     for r in rows:
         print(f"{r[0]:>2}  {r[1]:<7} {r[2]:>6}  {r[3]:<24} {r[4]:<4}  {r[5]}")
     total = sum(zone_secs) or 1
-    print("Time in zone: " + ", ".join(
-        f"{n} {fmt(s)} ({s * 100 // total}%)" for n, s in zip(ZONE_NAMES, zone_secs) if s
-    ))
+    print(
+        "Time in zone: "
+        + ", ".join(f"{n} {fmt(s)} ({s * 100 // total}%)" for n, s in zip(ZONE_NAMES, zone_secs) if s)
+    )
     for m in warnings:
         print(f"WARN: {m}")
     for m in errors:

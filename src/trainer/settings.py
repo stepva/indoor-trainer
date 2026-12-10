@@ -1,4 +1,5 @@
 """Persistent user settings (QSettings) with project-relative defaults."""
+
 from __future__ import annotations
 
 import os
@@ -128,9 +129,23 @@ def set_show_hr(show: bool) -> None:
 def reset_all() -> None:
     """Remove every saved setting so all getters return their defaults."""
     s = _store()
-    for key in (_RIDES_DIR_KEY, _WORKOUTS_DIR_KEY, _FTP_KEY, _SHOW_HR_KEY, _TRAINER_ADDR_KEY, _TRAINER_NAME_KEY,
-                _HR_ADDR_KEY, _HR_NAME_KEY, _MASS_KEY, _CDA_KEY, _CRR_KEY, _COUNTDOWN_KEY,
-                _AUTO_CONNECT_KEY, _LIBRARY_SORT_KEY, _LIBRARY_SORT_REV_KEY):
+    for key in (
+        _RIDES_DIR_KEY,
+        _WORKOUTS_DIR_KEY,
+        _FTP_KEY,
+        _SHOW_HR_KEY,
+        _TRAINER_ADDR_KEY,
+        _TRAINER_NAME_KEY,
+        _HR_ADDR_KEY,
+        _HR_NAME_KEY,
+        _MASS_KEY,
+        _CDA_KEY,
+        _CRR_KEY,
+        _COUNTDOWN_KEY,
+        _AUTO_CONNECT_KEY,
+        _LIBRARY_SORT_KEY,
+        _LIBRARY_SORT_REV_KEY,
+    ):
         s.remove(key)
     s.sync()
 

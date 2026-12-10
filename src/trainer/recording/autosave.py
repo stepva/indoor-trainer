@@ -6,6 +6,7 @@ crashes or freezes, the next startup finds the file, rebuilds the FIT and
 results entry from it, and removes it. Losing a ride now costs at most one
 autosave interval of data.
 """
+
 from __future__ import annotations
 
 import json
