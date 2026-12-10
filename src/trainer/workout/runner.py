@@ -3,16 +3,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from enum import Enum
-from typing import Awaitable, Callable
+from enum import StrEnum
 
 from .model import Workout
 
 log = logging.getLogger(__name__)
 
 
-class State(str, Enum):
+class State(StrEnum):
     IDLE = "idle"
     RUNNING = "running"
     PAUSED = "paused"
@@ -173,5 +173,5 @@ class WorkoutRunner:
     async def _set_target_safe(self, watts: int) -> None:
         try:
             await self._set_target(watts)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.warning("Failed to set target power: %s", exc)

@@ -8,7 +8,6 @@ for v, given the rider's instantaneous power.
 """
 from __future__ import annotations
 
-
 # Defaults chosen for "average road cyclist on the hoods, flat tarmac, no wind".
 # Mass, CdA and Crr can be overridden from the Settings screen.
 DEFAULT_MASS_KG     = 82.0    # rider + bike

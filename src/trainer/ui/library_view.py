@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import subprocess
 import time
+from collections.abc import Callable
 from datetime import date, datetime
-from typing import Callable
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
@@ -194,7 +194,7 @@ class _ExampleRow(QFrame):
         info.addStretch(1)
         h.addLayout(info, 1)
 
-    def mousePressEvent(self, event) -> None:  # noqa: N802
+    def mousePressEvent(self, event) -> None:
         if event.button() == Qt.LeftButton:
             self.box.toggle()
         super().mousePressEvent(event)
@@ -507,7 +507,7 @@ class LibraryView(QWidget):
             target = self._lib.root / self._lib.skipped[0][0]
         try:
             subprocess.Popen(["open", "-R", str(target)])
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
 
     def _selected(self) -> Workout | None:

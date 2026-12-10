@@ -15,8 +15,8 @@ import logging
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from bleak.backends.device import BLEDevice
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -118,7 +118,7 @@ class _ConnectChip(QPushButton):
             f"QPushButton:hover {{ background: {hover}; }}"
         )
 
-    def mousePressEvent(self, event) -> None:  # noqa: N802
+    def mousePressEvent(self, event) -> None:
         if self._state == "idle":
             super().mousePressEvent(event)
 
@@ -399,7 +399,7 @@ class RideView(QWidget):
         self.status.setText("Looking for your trainer…" if auto else "Scanning for FTMS trainers…")
         try:
             devices = await FtmsClient.scan(timeout=6.0)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if auto:
                 self.status.setText("Auto-connect failed · click Connect trainer.")
                 log.warning("Auto-connect scan failed: %s", exc)
@@ -427,7 +427,7 @@ class RideView(QWidget):
             await self.ftms.connect(
                 device, on_sample=self._bike_sample.emit, on_drop=self._trainer_dropped.emit
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if auto:
                 log.warning("Auto-connect failed: %s", exc)
             else:
@@ -517,7 +517,7 @@ class RideView(QWidget):
         )
         try:
             devices = await HrmClient.scan(timeout=8.0)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if auto:
                 self.status.setText("HR auto-connect failed · click Connect HR.")
                 log.warning("HR auto-connect scan failed: %s", exc)
@@ -542,7 +542,7 @@ class RideView(QWidget):
             await self.hrm.connect(
                 device, on_hr=self._hr_value.emit, on_drop=self._hr_dropped.emit
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if auto:
                 self.status.setText("HR connection failed · click Connect HR.")
                 log.warning("HR auto-connect failed: %s", exc)
@@ -577,7 +577,7 @@ class RideView(QWidget):
         if self.ftms.connected:
             try:
                 await self.ftms.set_target_power(watts)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.warning("Failed to send target: %s", exc)
         self.recorder.current_target_w = watts
 
@@ -690,7 +690,7 @@ class RideView(QWidget):
                 started_at_unix=self.recorder.started_at_unix,
                 records=self.recorder.records,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("Autosave failed")
 
     def _finish(self) -> None:
@@ -724,7 +724,7 @@ class RideView(QWidget):
                     records=self.recorder.records,
                     ftp_w=self._ride_ftp,
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.exception("FIT write failed")
                 QMessageBox.warning(self, "FIT export failed", str(exc))
                 out = None
@@ -754,11 +754,11 @@ class RideView(QWidget):
     async def _teardown_ble(self) -> None:
         try:
             await self.ftms.disconnect()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         try:
             await self.hrm.disconnect()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         # So the next ride can connect again.
         self._show_trainer_connected(False)
@@ -794,7 +794,7 @@ class RideView(QWidget):
         if msg.clickedButton() is reveal_fit and payload.fit_path is not None:
             try:
                 subprocess.Popen(["open", "-R", str(payload.fit_path)])
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
 
     # ---- 1 Hz tick ------------------------------------------------------

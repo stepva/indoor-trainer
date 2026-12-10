@@ -109,7 +109,7 @@ def write_fit(
             try:
                 if 0 <= step_idx < len(workout.steps):
                     lap.wkt_step_index = step_idx
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             builder.add(lap)
 

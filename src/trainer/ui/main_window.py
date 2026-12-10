@@ -203,7 +203,7 @@ class MainWindow(QMainWindow):
         fit_path = self._rides_dir / result.fit_file
         try:
             records, _ = _records_from_fit(fit_path)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.exception("Could not read %s", fit_path)
             QMessageBox.warning(self, "Summary unavailable", f"Could not read {fit_path.name}:\n{exc}")
             return

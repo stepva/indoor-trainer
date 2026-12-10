@@ -15,9 +15,9 @@ from __future__ import annotations
 import logging
 import math
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -64,9 +64,9 @@ EXPORT_SCALE = 2.0  # -> 1600 x 1000 PNG
 class FinishedRide:
     """Everything the summary page needs, handed from RideView to MainWindow."""
 
-    workout: "Workout | None"
-    records: "list[Record]"
-    stats: "SummaryStats"
+    workout: Workout | None
+    records: list[Record]
+    stats: SummaryStats
     fit_path: Path | None
     png_path: Path | None
 
@@ -205,7 +205,7 @@ def apply_plan_targets(records: list[Record], workout: Workout | None, ftp: int)
         return
     lap_durs = [records[b - 1].t_s - records[a].t_s + 1.0 for _, a, b in runs]
     mapping = _match_laps_to_steps(lap_durs, [s.duration_s for s in workout.steps])
-    for (ordinal, a, b), step_i in zip(runs, mapping):
+    for (_, a, b), step_i in zip(runs, mapping):
         if step_i is None:
             continue
         step = workout.steps[step_i]
@@ -312,7 +312,7 @@ class SummaryCard(QWidget):
 
     # -- painting ----------------------------------------------------------
 
-    def paintEvent(self, ev: QPaintEvent) -> None:  # noqa: N802
+    def paintEvent(self, ev: QPaintEvent) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.TextAntialiasing)
@@ -688,9 +688,8 @@ class SummaryView(QWidget):
         self.card.set_data(workout, records, stats)
         self._fit_path = fit_path
         self._png_path = png_path
-        if write_png and png_path is not None:
-            if not self.card.save_png(png_path):
-                self._png_path = None
+        if write_png and png_path is not None and not self.card.save_png(png_path):
+            self._png_path = None
         self.reveal_fit_btn.setVisible(fit_path is not None and fit_path.exists())
         self.reveal_img_btn.setVisible(self._png_path is not None and self._png_path.exists())
         status_bits = []
@@ -706,7 +705,7 @@ class SummaryView(QWidget):
             return
         try:
             subprocess.Popen(["open", "-R", str(path)])
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
 
     def _reveal_image(self) -> None:

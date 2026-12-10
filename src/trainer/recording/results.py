@@ -89,7 +89,7 @@ class ResultsLog:
             raw = json.loads(self.path.read_text())
         except FileNotFoundError:
             return []
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.warning("Could not read results log at %s", self.path)
             return []
         out: list[RideResult] = []
@@ -107,7 +107,7 @@ class ResultsLog:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps([asdict(r) for r in results], indent=2))
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("Failed to write results log")
 
     def remove(self, result: RideResult) -> None:
@@ -118,7 +118,7 @@ class ResultsLog:
         ]
         try:
             self.path.write_text(json.dumps([asdict(r) for r in results], indent=2))
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("Failed to write results log")
 
 
@@ -207,7 +207,7 @@ def ftp_from_fit(path: Path) -> int | None:
             msg = frame.message
             if isinstance(msg, SessionMessage) and msg.threshold_power:
                 return int(msg.threshold_power)
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.warning("Could not read FTP from %s", path.name)
     return None
 
@@ -227,7 +227,7 @@ def backfill_from_fit_dir(results_log: ResultsLog, rides_dir: Path) -> int:
             continue
         try:
             records, start_unix = _records_from_fit(p)
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.warning("Could not import %s into the results log", p.name)
             continue
         result = summarize(_name_from_fit_filename(p.name), start_unix, records)

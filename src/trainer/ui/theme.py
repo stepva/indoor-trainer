@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from PySide6.QtGui import QColor
 
-
 # ---------- Palette ----------------------------------------------------------
 
 BG          = "#0e1014"   # window background

@@ -8,8 +8,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Awaitable, Callable
 
 from bleak import BleakClient, BleakScanner
 from bleak.backends.device import BLEDevice
@@ -128,7 +128,7 @@ class FtmsClient:
                     lo, hi = struct.unpack_from("<hh", raw, 0)
                     self.min_w, self.max_w = int(lo), int(hi)
                     log.info("Trainer power range: %d–%d W", self.min_w, self.max_w)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.debug("Could not read supported power range: %s", exc)
 
             await client.start_notify(INDOOR_BIKE_DATA, self._on_indoor_bike_data)
@@ -141,7 +141,7 @@ class FtmsClient:
             self._client = None  # not ours any more: its disconnect isn't a drop
             try:
                 await client.disconnect()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             raise
         self.connected = True
@@ -153,11 +153,11 @@ class FtmsClient:
         if client and client.is_connected:
             try:
                 await self._write_cp(bytes([OP_STOP_PAUSE, 0x01]), client)  # 0x01 = stop
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             try:
                 await client.stop_notify(INDOOR_BIKE_DATA)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             await client.disconnect()
 

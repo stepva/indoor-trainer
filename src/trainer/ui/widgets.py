@@ -1,7 +1,9 @@
 """Reusable visual widgets: large metric tiles + workout-profile bar."""
 from __future__ import annotations
 
+import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 from PySide6.QtCore import Property, QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
@@ -20,7 +22,6 @@ from PySide6.QtWidgets import QAbstractButton, QPushButton, QSizePolicy, QWidget
 
 from .. import settings
 from . import theme
-
 
 # ---------------------------------------------------------------------------
 # Toggle switch — macOS-style replacement for QCheckBox. Same API
@@ -59,20 +60,20 @@ class ToggleSwitch(QAbstractButton):
         self._anim.setEndValue(1.0 if checked else 0.0)
         self._anim.start()
 
-    def setChecked(self, checked: bool) -> None:  # noqa: N802
+    def setChecked(self, checked: bool) -> None:
         super().setChecked(checked)
         # Programmatic changes (e.g. blocked signals on reset) must still move the knob.
         self._anim.stop()
         self._pos = 1.0 if checked else 0.0
         self.update()
 
-    def sizeHint(self) -> QSize:  # noqa: N802
+    def sizeHint(self) -> QSize:
         w = self._W
         if self.text():
             w += 10 + self.fontMetrics().horizontalAdvance(self.text())
         return QSize(w, max(self._H, self.fontMetrics().height()))
 
-    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
+    def paintEvent(self, _event: QPaintEvent) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         y = (self.height() - self._H) / 2
@@ -152,7 +153,7 @@ class MetricTile(QWidget):
 
     # -- paint ----------------------------------------------------------
 
-    def paintEvent(self, ev: QPaintEvent) -> None:  # noqa: N802
+    def paintEvent(self, ev: QPaintEvent) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         rect = self.rect().adjusted(2, 2, -2, -2)
@@ -294,7 +295,7 @@ class StepperTile(MetricTile):
         )
         return b
 
-    def resizeEvent(self, ev: QResizeEvent) -> None:  # noqa: N802
+    def resizeEvent(self, ev: QResizeEvent) -> None:
         x = self.width() - self._BTN_SIZE - self._BTN_MARGIN
         self._plus_btn.move(x, self._BTN_MARGIN)
         self._minus_btn.move(x, self.height() - self._BTN_SIZE - self._BTN_MARGIN)
@@ -394,7 +395,7 @@ class WorkoutBar(QWidget):
         self._progress_s = 0.0
         self.update()
 
-    def paintEvent(self, ev: QPaintEvent) -> None:  # noqa: N802
+    def paintEvent(self, ev: QPaintEvent) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         rect = self.rect().adjusted(2, 2, -2, -2)
@@ -470,9 +471,6 @@ class WorkoutBar(QWidget):
 # ---------------------------------------------------------------------------
 
 
-import subprocess
-from pathlib import Path
-
 _SOUND_DIR = Path("/System/Library/Sounds")
 
 
@@ -487,7 +485,7 @@ def play_system_sound(name: str) -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
 
 

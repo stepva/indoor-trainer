@@ -1,7 +1,7 @@
 """Workout data model."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 # Bumped when the on-disk shape changes. Format 1 (no "format" key) stored
@@ -61,7 +61,7 @@ class Workout:
         return d
 
     @classmethod
-    def from_dict(cls, d: dict) -> "Workout":
+    def from_dict(cls, d: dict) -> Workout:
         """Raises ValueError for files in an older format (absolute watts)."""
         if d.get("format") != FORMAT_VERSION:
             raise ValueError(

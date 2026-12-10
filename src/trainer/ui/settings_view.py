@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -293,7 +293,7 @@ class SettingsView(QWidget):
         self.set_workouts_dir(workouts_dir)
         self._refresh_trainer()
 
-    def showEvent(self, event) -> None:  # noqa: N802
+    def showEvent(self, event) -> None:
         self._refresh_trainer()
         super().showEvent(event)
 
@@ -376,5 +376,5 @@ class SettingsView(QWidget):
         target = path if path.exists() else settings.log_dir()
         try:
             subprocess.Popen(["open", "-R", str(target)])
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass

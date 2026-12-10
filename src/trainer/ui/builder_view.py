@@ -1,7 +1,7 @@
 """Workout builder: live preview, named blocks, and a step table."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -22,7 +22,6 @@ from .. import settings
 from ..workout.model import Step, Workout
 from . import theme
 from .widgets import ToggleSwitch, WorkoutBar
-
 
 KINDS = ["steady", "ramp", "free"]
 

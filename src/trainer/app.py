@@ -11,9 +11,8 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap, QPolygonF
 from PySide6.QtWidgets import QApplication
 
 from . import settings
-from .ui.main_window import MainWindow
 from .ui import theme
-
+from .ui.main_window import MainWindow
 
 APP_NAME = "Indoor Trainer"
 

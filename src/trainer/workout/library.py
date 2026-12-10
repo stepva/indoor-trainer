@@ -52,7 +52,7 @@ class WorkoutLibrary:
         for p in sorted(self.root.glob("*.json")):
             try:
                 out.append(Workout.from_dict(json.loads(p.read_text())))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self.skipped.append((p.name, str(exc)))
                 log.warning(
                     "Skipping workout %s: %s. Regenerate it with targets as %% of FTP "
@@ -96,7 +96,7 @@ class WorkoutLibrary:
         for p in sorted(EXAMPLES_DIR.glob("*.json")):
             try:
                 w = Workout.from_dict(json.loads(p.read_text()))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.warning("Skipping example %s: %s", p.name, exc)
                 continue
             if not self.path_for(w).exists():

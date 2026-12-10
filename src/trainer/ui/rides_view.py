@@ -4,10 +4,10 @@ from __future__ import annotations
 import logging
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
-from PySide6.QtCore import QFile, Qt, QSize
+from PySide6.QtCore import QFile, QSize, Qt
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -98,7 +98,7 @@ class _RideRow(QFrame):
     def _reveal(path: Path) -> None:
         try:
             subprocess.Popen(["open", "-R", str(path)])
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
 
 

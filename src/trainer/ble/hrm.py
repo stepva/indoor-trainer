@@ -6,7 +6,7 @@ in "Broadcast HR" mode and chest straps.
 from __future__ import annotations
 
 import logging
-from typing import Callable
+from collections.abc import Callable
 
 from bleak import BleakClient, BleakScanner
 from bleak.backends.device import BLEDevice
@@ -69,7 +69,7 @@ class HrmClient:
             self._client = None  # not ours any more: its disconnect isn't a drop
             try:
                 await client.disconnect()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             raise
         self.connected = True
@@ -82,7 +82,7 @@ class HrmClient:
         if client and client.is_connected:
             try:
                 await client.stop_notify(HR_MEASUREMENT)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             await client.disconnect()
 

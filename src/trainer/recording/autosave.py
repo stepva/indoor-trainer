@@ -60,7 +60,7 @@ def clear_autosave(path: Path) -> None:
     try:
         path.unlink(missing_ok=True)
         path.with_suffix(".tmp").unlink(missing_ok=True)
-    except Exception:  # noqa: BLE001
+    except Exception:
         log.warning("Could not remove autosave %s", path)
 
 
@@ -103,6 +103,6 @@ def recover_autosaves(rides_dir: Path, results_log: ResultsLog) -> list[Path]:
             recovered.append(out)
             clear_autosave(p)
             log.info("Recovered crashed ride %s -> %s", p.name, out.name)
-        except Exception:  # noqa: BLE001
+        except Exception:
             log.exception("Failed to recover autosave %s", p.name)
     return recovered
