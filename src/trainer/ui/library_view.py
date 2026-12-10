@@ -205,14 +205,14 @@ class ImportExamplesDialog(QDialog):
 
     def __init__(self, examples: list[Workout], parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Import example workouts")
+        self.setWindowTitle("Starter workouts")
         self.setMinimumSize(560, 520)
         self._examples = examples
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 16)
         root.setSpacing(12)
-        intro = QLabel("Choose example workouts to copy into your workouts folder.")
+        intro = QLabel("Pick the workouts you'd like to add to your library.")
         intro.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 13px; background: transparent;")
         root.addWidget(intro)
 
@@ -259,7 +259,9 @@ class ImportExamplesDialog(QDialog):
         n = sum(b.isChecked() for b in self._boxes)
         all_on = bool(self._boxes) and n == len(self._boxes)
         self.toggle_all_btn.setText("Select none" if all_on else "Select all")
-        self.import_btn.setText(f"Import ({n})" if n else "Import")
+        self.import_btn.setText(
+            f"Add {n} workout{'s' if n != 1 else ''}" if n else "Add workouts"
+        )
         self.import_btn.setEnabled(n > 0)
 
 
@@ -369,14 +371,14 @@ class LibraryView(QWidget):
         empty_col = QVBoxLayout(self.empty_state)
         empty_col.addStretch(1)
         empty_text = QLabel(
-            "No workouts yet.\nImport some examples to get started, or create your own with + New workout."
+            "Your library is empty.\nStart with some ready-made workouts, or create your own with + New workout."
         )
         empty_text.setAlignment(Qt.AlignCenter)
         empty_text.setStyleSheet(
             f"color: {theme.TEXT_MUTED}; font-size: 15px; background: transparent;"
         )
         empty_col.addWidget(empty_text)
-        self.empty_import_btn = QPushButton("Import examples…")
+        self.empty_import_btn = QPushButton("Browse starter workouts")
         self.empty_import_btn.setProperty("primary", True)
         self.empty_import_btn.setMinimumHeight(38)
         self.empty_import_btn.clicked.connect(lambda *_: self._import_examples())
@@ -400,7 +402,7 @@ class LibraryView(QWidget):
         del_btn = QPushButton("Delete")
         del_btn.setProperty("danger", True)
         del_btn.clicked.connect(self._delete_selected)
-        self.import_btn = QPushButton("Import examples…")
+        self.import_btn = QPushButton("Starter workouts…")
         self.import_btn.clicked.connect(lambda *_: self._import_examples())
         actions.addWidget(dup_btn)
         actions.addWidget(del_btn)
@@ -443,9 +445,9 @@ class LibraryView(QWidget):
         has_examples = bool(self._lib.available_examples())
         self.import_btn.setEnabled(has_examples)
         self.import_btn.setToolTip(
-            "Copy bundled example workouts into your library"
+            "Add ready-made workouts to your library"
             if has_examples
-            else "All example workouts are already in your library"
+            else "You already have all the starter workouts"
         )
         self.empty_import_btn.setVisible(has_examples)
         skipped = self._lib.skipped
