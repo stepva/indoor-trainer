@@ -1,49 +1,48 @@
 ---
 name: Create Workout
-description: Create a new indoor-trainer workout file (workouts/*.json) from a description like "4x8 min threshold" or "1 hour endurance", converting %FTP to watts using the rider's FTP setting
+description: Create a new indoor-trainer workout file (workouts/*.json) from a description like "4x8 min threshold" or "1 hour endurance", with targets as % of FTP
 ---
 
 # Create a workout file
 
-Workouts are JSON files in `workouts/`. Targets are **absolute watts**, so convert from the rider's
-FTP. Personal workouts are gitignored on purpose: **never commit or `git add` a new workout** unless
+Workouts are JSON files in `workouts/`. Targets are **percent of FTP** (`88` = 88%); the app converts
+to watts using the FTP at ride start. Personal workouts are gitignored on purpose: **never commit or `git add` a new workout** unless
 the user explicitly asks.
 
 ## Workflow
 
-1. Read the current FTP (read-only, from the app's settings), run from the project root:
-   `uv run python .opencode/skills/create-workout/scripts/check_workout.py --ftp`
-2. If duration, intensity or structure is genuinely ambiguous, ask one short question. Otherwise
+1. If duration, intensity or structure is genuinely ambiguous, ask one short question. Otherwise
    pick sensible defaults (below) and say what you chose.
-3. Convert %FTP to watts: `round(ftp * pct / 100 / 5) * 5` (nearest 5 W). Round the final watts, not
-   the percentage.
-4. Write `workouts/<slug>.json` (see format). If the file already exists, ask before overwriting.
-5. Validate and summarise:
+2. Use whole-number percentages. If the user gives watts, convert with the current FTP (read-only):
+   `uv run python .opencode/skills/create-workout/scripts/check_workout.py --ftp`
+3. Write `workouts/<slug>.json` (see format). If the file already exists, ask before overwriting.
+4. Validate and summarise:
    `uv run python .opencode/skills/create-workout/scripts/check_workout.py workouts/<slug>.json`
    Fix any `ERROR`, and either fix or mention any `WARN`.
-6. Reply with a short table (step, time, watts, zone) and the FTP used. Tell the user to restart or
+5. Reply with a short table (step, time, %FTP, watts at current FTP, zone). Tell the user to restart or
    re-open the library screen if the app is already running (it lists the folder on refresh).
 
 ## File format
 
 ```json
 {
+  "format": 2,
   "name": "4x8 Threshold",
-  "ftp_test": true,
   "steps": [
-    {"kind": "ramp",   "duration_s": 600, "target_w": null, "ramp_from_w": 120, "ramp_to_w": 190, "label": "Warmup"},
-    {"kind": "steady", "duration_s": 480, "target_w": 250,  "ramp_from_w": null, "ramp_to_w": null, "label": "Interval 1"}
+    {"kind": "ramp",   "duration_s": 600, "target_pct": null, "ramp_from_pct": 50,   "ramp_to_pct": 70,   "label": "Warmup"},
+    {"kind": "steady", "duration_s": 480, "target_pct": 100,  "ramp_from_pct": null, "ramp_to_pct": null, "label": "Interval 1"}
   ]
 }
 ```
 
-- Top level: `name` (required), `steps` (required), `ftp_test` (omit unless it is an FTP test).
+- Top level: `format` (required, must be `2`; files without it are skipped as the old watts format),
+  `name` (required), `steps` (required), `ftp_test` (omit unless it is an FTP test).
 - Step `kind`:
-  - `steady`: holds `target_w`.
-  - `ramp`: linear `ramp_from_w` -> `ramp_to_w` over the step. Set `target_w` to null.
+  - `steady`: holds `target_pct`.
+  - `ramp`: linear `ramp_from_pct` -> `ramp_to_pct` over the step. Set `target_pct` to null.
   - `free`: no ERG target, still recorded.
-- Always write all six step keys (`kind`, `duration_s`, `target_w`, `ramp_from_w`, `ramp_to_w`,
-  `label`), using `null` for the unused ones, to match the bundled files. Unknown keys on a step
+- Always write all six step keys (`kind`, `duration_s`, `target_pct`, `ramp_from_pct`,
+  `ramp_to_pct`, `label`), using `null` for the unused ones, to match the bundled files. Unknown keys on a step
   crash loading; unknown top-level keys are ignored.
 - `duration_s` is an integer number of seconds. Indent with 2 spaces.
 - File name is the slug of `name`: lowercase, non-alphanumerics collapsed to `-`
@@ -75,7 +74,7 @@ the user explicitly asks.
 
 ## Constraints
 
-- The ride screen floors every ERG target at 30 W, so avoid targets below 30 W.
+- The ride screen floors every ERG target at 30 W, so avoid very low percentages (under ~25%).
 - The last step should be easy: the "-> Cooldown" button jumps straight to it, and Skip step on the
   last step finishes the ride.
 - Efforts under ~15 s respond poorly in ERG (the trainer lags). Prefer 20 s+ or mention the caveat.

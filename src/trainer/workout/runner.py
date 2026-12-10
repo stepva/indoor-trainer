@@ -43,8 +43,10 @@ class WorkoutRunner:
         self,
         workout: Workout,
         set_target_cb: Callable[[int], Awaitable[None]],
+        ftp: int,
     ) -> None:
         self.workout = workout
+        self.ftp = ftp  # converts the workout's %FTP targets to watts
         self._set_target = set_target_cb
         self.state = State.IDLE
         self.elapsed_s: int = 0
@@ -84,7 +86,7 @@ class WorkoutRunner:
 
     def biased_watts(self, step, t_in_step_s: float) -> int:
         """Step target at t with the ride-wide bias applied (ERG steps only)."""
-        return max(BIAS_MIN_TARGET_W, step.watts_at(t_in_step_s) + self.bias_w)
+        return max(BIAS_MIN_TARGET_W, step.watts_at(t_in_step_s, self.ftp) + self.bias_w)
 
     def start(self) -> None:
         self.state = State.RUNNING

@@ -337,7 +337,7 @@ class RideView(QWidget):
         mins = w.total_duration_s // 60
         self.title.setText(w.name)
         self.subtitle.setText(f"{mins} min · {len(w.steps)} steps")
-        self.runner = WorkoutRunner(w, self._set_target_async)
+        self.runner = WorkoutRunner(w, self._set_target_async, settings.get_ftp())
         self.t_power.set_unit("watts")  # fresh runner → bias back to 0
         self._ride_ftp = None
         self.workout_bar.set_workout(w)
@@ -614,6 +614,7 @@ class RideView(QWidget):
         self._countdown_timer.stop()
         self.metrics_stack.setCurrentIndex(0)
         self._ride_ftp = settings.get_ftp()
+        self.runner.ftp = self._ride_ftp
         self.workout_bar.set_workout(self.workout, ftp=self._ride_ftp)
         self.recorder.physics = settings.get_physics()
         self.recorder.start()

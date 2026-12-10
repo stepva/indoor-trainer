@@ -24,8 +24,7 @@ ZONE_NAMES = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6", "Z7"]
 MIN_TARGET_W = 30  # the ride screen floors ERG targets at 30 W
 
 
-def zone_index(watts: float, ftp: int) -> int:
-    pct = watts / ftp * 100.0
+def zone_index(pct: float) -> int:
     for i, (_, ceiling) in enumerate(ZONE_COLORS):
         if pct < ceiling:
             return i
@@ -42,11 +41,11 @@ def check(path: Path, ftp: int) -> int:
     warnings: list[str] = []
 
     for key in raw:
-        if key not in ("name", "ftp_test", "steps"):
+        if key not in ("format", "name", "ftp_test", "steps"):
             warnings.append(f"unknown workout key '{key}' (ignored by the app)")
     try:
         w = Workout.from_dict(raw)
-    except TypeError as exc:
+    except (TypeError, ValueError) as exc:
         print(f"ERROR: cannot load workout: {exc}")
         return 1
 
@@ -64,40 +63,42 @@ def check(path: Path, ftp: int) -> int:
             continue
         if s.duration_s <= 0:
             errors.append(f"{where}: duration_s must be > 0")
+        to_w = lambda pct: round(pct * ftp / 100)  # noqa: E731
         if s.kind == "steady":
-            if not s.target_w:
-                errors.append(f"{where}: steady step needs target_w")
-            elif s.target_w < MIN_TARGET_W:
-                warnings.append(f"{where}: target {s.target_w} W is under the {MIN_TARGET_W} W floor")
-            target = f"{s.target_w} W"
-            mid = s.target_w or 0
+            if not s.target_pct:
+                errors.append(f"{where}: steady step needs target_pct")
+            elif to_w(s.target_pct) < MIN_TARGET_W:
+                warnings.append(f"{where}: target {to_w(s.target_pct)} W is under the {MIN_TARGET_W} W floor")
+            target = f"{s.target_pct:g}% ({to_w(s.target_pct or 0)} W)"
+            mid = s.target_pct or 0
         elif s.kind == "ramp":
-            if s.ramp_from_w is None or s.ramp_to_w is None:
-                errors.append(f"{where}: ramp step needs ramp_from_w and ramp_to_w")
-            target = f"{s.ramp_from_w} -> {s.ramp_to_w} W"
-            mid = ((s.ramp_from_w or 0) + (s.ramp_to_w or 0)) / 2
+            if s.ramp_from_pct is None or s.ramp_to_pct is None:
+                errors.append(f"{where}: ramp step needs ramp_from_pct and ramp_to_pct")
+            a, b = s.ramp_from_pct or 0, s.ramp_to_pct or 0
+            target = f"{a:g} -> {b:g}% ({to_w(a)}-{to_w(b)} W)"
+            mid = (a + b) / 2
         else:
             target = "free (no ERG)"
             mid = 0
-        for field in ("target_w", "ramp_from_w", "ramp_to_w"):
+        for field in ("target_pct", "ramp_from_pct", "ramp_to_pct"):
             v = getattr(s, field)
-            if v is not None and v % 5:
-                warnings.append(f"{where}: {field}={v} is not a multiple of 5")
+            if v is not None and not 0 < v <= 300:
+                warnings.append(f"{where}: {field}={v} looks wrong (percent of FTP, e.g. 88)")
         if s.kind != "free" and mid > 0:
-            z = zone_index(mid, ftp)
+            z = zone_index(mid)
             zone_secs[z] += s.duration_s
             zone = ZONE_NAMES[z]
         else:
             zone = "-"
         rows.append((i, s.kind, fmt(s.duration_s), target, zone, s.label))
 
-    if w.steps and w.steps[-1].kind == "ramp" and w.steps[-1].ramp_to_w and w.steps[-1].ramp_to_w > (w.steps[-1].ramp_from_w or 0):
+    if w.steps and w.steps[-1].kind == "ramp" and w.steps[-1].ramp_to_pct and w.steps[-1].ramp_to_pct > (w.steps[-1].ramp_from_pct or 0):
         warnings.append("last step ramps up; '-> Cooldown' jumps to the last step, so end on an easy step")
 
     print(f"{w.name}  ·  {fmt(w.total_duration_s)} total  ·  FTP used: {ftp} W  ·  ftp_test={w.ftp_test}")
-    print(f"{'#':>2}  {'kind':<7} {'time':>6}  {'target':<16} zone  label")
+    print(f"{'#':>2}  {'kind':<7} {'time':>6}  {'target':<24} zone  label")
     for r in rows:
-        print(f"{r[0]:>2}  {r[1]:<7} {r[2]:>6}  {r[3]:<16} {r[4]:<4}  {r[5]}")
+        print(f"{r[0]:>2}  {r[1]:<7} {r[2]:>6}  {r[3]:<24} {r[4]:<4}  {r[5]}")
     total = sum(zone_secs) or 1
     print("Time in zone: " + ", ".join(
         f"{n} {fmt(s)} ({s * 100 // total}%)" for n, s in zip(ZONE_NAMES, zone_secs) if s

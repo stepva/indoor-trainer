@@ -45,7 +45,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
 | `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback |
 | `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
-| `workout/model.py` | `Step` (`steady`/`ramp`/`free`) and `Workout` dataclasses, JSON round-trip |
+| `workout/model.py` | `Step` (`steady`/`ramp`/`free`, %FTP targets) and `Workout` dataclasses, versioned JSON round-trip |
 | `workout/library.py` | `WorkoutLibrary`: one JSON per workout in `workouts/` (filename = slug of name); seeds examples if empty |
 | `workout/runner.py` | `WorkoutRunner` state machine (IDLE/RUNNING/PAUSED/FINISHED): step progression, skip, jump to last step, ride-wide watt bias |
 | `recording/recorder.py` | `Recorder`: latest sensor values -> one `Record` per second (power, cadence, HR, speed, distance, target, step index) |
@@ -67,9 +67,13 @@ signals between screens. `MainWindow` is the only place that knows about more th
 
 ## Workouts
 
-- A workout is a named list of steps. `steady`: hold `target_w`. `ramp`: interpolate `ramp_from_w` ->
-  `ramp_to_w`. `free`: no ERG target, still records. `Step.watts_at(t)` is the single source of truth for targets.
-- **Targets are absolute watts, not %FTP.**
+- A workout is a named list of steps. `steady`: hold `target_pct`. `ramp`: interpolate `ramp_from_pct` ->
+  `ramp_to_pct`. `free`: no ERG target, still records. `Step.watts_at(t, ftp)` is the single source of truth
+  for targets.
+- **Targets are percent of FTP** (`88` = 88%). `WorkoutRunner.ftp` converts them; `RideView` sets it to the
+  ride's FTP snapshot at start. Bias, the 30 W floor and trainer clamping apply to the resulting watts.
+- Files carry `"format": 2` (`model.FORMAT_VERSION`). `Workout.from_dict` raises on anything else and
+  `WorkoutLibrary.list` skips such files with a logged warning; old absolute-watts files are not migrated.
 - Storage: `workouts/<slug>.json`. Renaming in the builder deletes the old file (`save(old_name=...)`).
   `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library) except
   the bundled `ftp-ramp-test.json` and `20-min-sweet-spot.json`.
@@ -127,7 +131,7 @@ Behaviours worth preserving:
 ## FTP
 
 - FTP is a single global setting (`settings.get_ftp()` / `set_ftp()`, default 200 W), edited on the Settings
-  screen. Workouts don't carry one. It is display/stats only (zone colours, IF/TSS); it never drives the trainer.
+  screen. Workouts don't carry one. It drives ERG targets (workouts are %FTP) as well as zone colours and IF/TSS.
 - Each ride snapshots the FTP at start (`RideView._ride_ftp`) and stores it in the FIT `threshold_power`,
   `RideResult.ftp_w`, and the autosave. Past summaries use `RideResult.ftp_w` -> FIT value
   (`results.ftp_from_fit`) -> current setting.

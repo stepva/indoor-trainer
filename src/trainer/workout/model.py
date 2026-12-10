@@ -4,6 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Literal
 
+# Bumped when the on-disk shape changes. Format 1 (no "format" key) stored
+# absolute watts; format 2 stores targets as % of FTP.
+FORMAT_VERSION = 2
 
 StepKind = Literal["steady", "ramp", "free"]
 
@@ -12,23 +15,27 @@ StepKind = Literal["steady", "ramp", "free"]
 class Step:
     kind: StepKind = "steady"
     duration_s: int = 60
-    target_w: int | None = 100      # for steady
-    ramp_from_w: int | None = None  # for ramp
-    ramp_to_w: int | None = None
+    target_pct: float | None = 60      # for steady, % of FTP
+    ramp_from_pct: float | None = None  # for ramp, % of FTP
+    ramp_to_pct: float | None = None
     label: str = ""
 
-    def watts_at(self, t_in_step_s: float) -> int:
-        """Target watts at offset t (seconds) within this step."""
+    def pct_at(self, t_in_step_s: float) -> float:
+        """Target %FTP at offset t (seconds) within this step."""
         if self.kind == "steady":
-            return int(self.target_w or 0)
+            return float(self.target_pct or 0)
         if self.kind == "ramp":
-            a = self.ramp_from_w or 0
-            b = self.ramp_to_w or 0
+            a = self.ramp_from_pct or 0
+            b = self.ramp_to_pct or 0
             d = max(self.duration_s, 1)
             frac = max(0.0, min(1.0, t_in_step_s / d))
-            return int(round(a + (b - a) * frac))
-        # free ride: no ERG target. Caller should treat None as "do not change".
-        return 0
+            return a + (b - a) * frac
+        # free ride: no ERG target.
+        return 0.0
+
+    def watts_at(self, t_in_step_s: float, ftp: int) -> int:
+        """Target watts at offset t (seconds) within this step for the given FTP."""
+        return int(round(self.pct_at(t_in_step_s) * ftp / 100.0))
 
     def is_erg(self) -> bool:
         return self.kind in ("steady", "ramp")
@@ -45,13 +52,19 @@ class Workout:
         return sum(s.duration_s for s in self.steps)
 
     def to_dict(self) -> dict:
-        d = asdict(self)
+        d = {"format": FORMAT_VERSION, **asdict(self)}
         if not d["ftp_test"]:
             del d["ftp_test"]
         return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "Workout":
+        """Raises ValueError for files in an older format (absolute watts)."""
+        if d.get("format") != FORMAT_VERSION:
+            raise ValueError(
+                f"unsupported workout format {d.get('format', 1)!r} (expected {FORMAT_VERSION}, "
+                "targets as % of FTP)"
+            )
         return cls(
             name=d.get("name", "Untitled"),
             ftp_test=bool(d.get("ftp_test", False)),

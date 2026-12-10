@@ -324,15 +324,16 @@ def build_profile_segments(workout, ftp: int | None) -> tuple[list[ProfileSeg], 
     segments: list[ProfileSeg] = []
     t = 0.0
     peak = 1
+    ftp = ftp or settings.get_ftp()
     for step in workout.steps:
         if step.kind == "steady":
-            w = int(step.target_w or 0)
+            w = step.watts_at(0, ftp)
             color = theme.zone_color_for_watts(w, ftp)
             segments.append(ProfileSeg(t, t + step.duration_s, color, step.label or "steady", w))
             peak = max(peak, w)
         elif step.kind == "ramp":
-            a = int(step.ramp_from_w or 0)
-            b = int(step.ramp_to_w or 0)
+            a = step.watts_at(0, ftp)
+            b = step.watts_at(step.duration_s, ftp)
             slices = 6
             for i in range(slices):
                 f0 = i / slices

@@ -1,6 +1,7 @@
 """Library view: list workouts with a preview thumbnail and a Start button."""
 from __future__ import annotations
 
+import subprocess
 from typing import Callable
 
 from PySide6.QtCore import Qt, QSize
@@ -144,6 +145,13 @@ class LibraryView(QWidget):
 
         # Bottom action row (delete / duplicate)
         actions = QHBoxLayout()
+        self.skipped_label = QLabel("")
+        self.skipped_label.setStyleSheet(
+            f"color: {theme.DANGER_MUTED}; font-size: 12px; background: transparent;"
+        )
+        self.skipped_label.setCursor(Qt.PointingHandCursor)
+        self.skipped_label.linkActivated.connect(lambda *_: self._reveal_skipped())
+        actions.addWidget(self.skipped_label, 0, Qt.AlignVCenter)
         actions.addStretch(1)
         dup_btn = QPushButton("Duplicate")
         dup_btn.clicked.connect(self._duplicate_selected)
@@ -165,6 +173,26 @@ class LibraryView(QWidget):
             it.setSizeHint(QSize(0, 110))
             self.list.addItem(it)
             self.list.setItemWidget(it, row)
+        skipped = self._lib.skipped
+        n = len(skipped)
+        msg = f"Couldn't load {n} workout{'s' if n != 1 else ''}, please check the workout files"
+        self.skipped_label.setText(
+            f'<a href="#" style="color: {theme.DANGER_MUTED}; text-decoration: none;">{msg}</a>'
+            if n
+            else ""
+        )
+        self.skipped_label.setToolTip("\n".join(f"{name}: {why}" for name, why in skipped))
+        self.skipped_label.setVisible(bool(n))
+
+    def _reveal_skipped(self) -> None:
+        """Show the first unloadable workout selected in Finder."""
+        target = self._lib.root
+        if self._lib.skipped:
+            target = self._lib.root / self._lib.skipped[0][0]
+        try:
+            subprocess.Popen(["open", "-R", str(target)])
+        except Exception:  # noqa: BLE001
+            pass
 
     def _selected(self) -> Workout | None:
         it = self.list.currentItem()

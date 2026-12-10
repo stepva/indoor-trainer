@@ -179,7 +179,7 @@ def _match_laps_to_steps(lap_durs: list[float], step_durs: list[int], tol: float
     return mapping
 
 
-def apply_plan_targets(records: list[Record], workout: Workout | None) -> None:
+def apply_plan_targets(records: list[Record], workout: Workout | None, ftp: int) -> None:
     """Backfill per-second ERG targets from the plan for FIT-loaded rides.
 
     Our FIT files don't carry targets, but they have one lap per ridden step
@@ -213,7 +213,7 @@ def apply_plan_targets(records: list[Record], workout: Workout | None) -> None:
             continue
         t0 = records[a].t_s
         for r in records[a:b]:
-            r.target_w = step.watts_at(r.t_s - t0)
+            r.target_w = step.watts_at(r.t_s - t0, ftp)
 
 
 def _segments_from_records(records: list[Record], ftp: int | None):

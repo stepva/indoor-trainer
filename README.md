@@ -45,13 +45,30 @@ editing mid-ride.
 
 ## Workout format
 
-Each workout is a JSON file in `workouts/`. Step kinds:
+Each workout is a JSON file in `workouts/`. Targets are **percent of FTP** (`88` = 88%),
+converted to watts using your FTP setting when the ride starts. Step kinds:
 
-- `steady` — hold `target_w` watts for `duration_s` seconds
-- `ramp`   — linearly interpolate from `ramp_from_w` → `ramp_to_w`
+- `steady` — hold `target_pct` for `duration_s` seconds
+- `ramp`   — linearly interpolate from `ramp_from_pct` → `ramp_to_pct`
 - `free`   — no ERG target (still records data)
 
+```json
+{
+  "format": 2,
+  "name": "20 min Sweet Spot",
+  "steps": [
+    {"kind": "ramp",   "duration_s": 300,  "target_pct": null, "ramp_from_pct": 45,   "ramp_to_pct": 65,   "label": "Warmup"},
+    {"kind": "steady", "duration_s": 1200, "target_pct": 90,   "ramp_from_pct": null, "ramp_to_pct": null, "label": "Sweet Spot"},
+    {"kind": "steady", "duration_s": 300,  "target_pct": 45,   "ramp_from_pct": null, "ramp_to_pct": null, "label": "Cooldown"}
+  ]
+}
+```
+
 You can edit the JSON files directly or use the in-app builder.
+
+Older workout files used absolute watts (`target_w`, no `"format"` key). They're skipped
+at load with a warning in `trainer.log`; regenerate them in the format above (an LLM
+handles this well: give it the old file, this section and your FTP).
 
 ## Files
 

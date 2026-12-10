@@ -26,6 +26,7 @@ ACCENT_DIST     = "#facc15"   # gold
 PRIMARY = "#5b8def"
 PRIMARY_HOVER = "#6e9cff"
 DANGER  = "#ef4444"
+DANGER_MUTED = "#c27b7b"  # quiet warnings
 
 
 # ---------- Training-zone palette (Coggan 7-zone, thresholds in % of FTP) ----

@@ -198,12 +198,13 @@ class MainWindow(QMainWindow):
         workout = next(
             (w for w in self.library.list() if w.name.strip().lower() == wanted), None
         )
-        apply_plan_targets(records, workout)
+        ftp = result.ftp_w or ftp_from_fit(fit_path) or settings.get_ftp()
+        apply_plan_targets(records, workout, ftp)
         stats = compute_stats(
             result.workout_name,
             result.started_at_unix,
             records,
-            result.ftp_w or ftp_from_fit(fit_path) or settings.get_ftp(),
+            ftp,
             workout.ftp_test if workout else None,
         )
         self.summary_view.show_ride(

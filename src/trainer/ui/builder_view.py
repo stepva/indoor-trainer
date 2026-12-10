@@ -18,12 +18,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import settings
 from ..workout.model import Step, Workout
 from . import theme
 from .widgets import ToggleSwitch, WorkoutBar
 
 
 KINDS = ["steady", "ramp", "free"]
+
+
+def _fmt_pct(v: float | None) -> str:
+    if v is None:
+        return ""
+    return str(int(v)) if float(v).is_integer() else f"{v:g}"
 
 
 def _section_label(text: str) -> QLabel:
@@ -112,7 +119,7 @@ class WorkoutBuilderView(QWidget):
         root.addWidget(_section_label("Steps"))
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
-            ["Kind", "Duration (s)", "Watts", "Ramp from", "Ramp to", "Label"]
+            ["Kind", "Duration (s)", "% FTP", "Ramp from %", "Ramp to %", "Label"]
         )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().setDefaultSectionSize(36)
@@ -156,9 +163,9 @@ class WorkoutBuilderView(QWidget):
         self.table.setCellWidget(r, 0, kind)
         for col, val in [
             (1, str(s.duration_s)),
-            (2, "" if s.target_w is None else str(s.target_w)),
-            (3, "" if s.ramp_from_w is None else str(s.ramp_from_w)),
-            (4, "" if s.ramp_to_w is None else str(s.ramp_to_w)),
+            (2, _fmt_pct(s.target_pct)),
+            (3, _fmt_pct(s.ramp_from_pct)),
+            (4, _fmt_pct(s.ramp_to_pct)),
             (5, s.label),
         ]:
             it = QTableWidgetItem(val)
@@ -181,17 +188,27 @@ class WorkoutBuilderView(QWidget):
             except ValueError:
                 return None
 
+        def _pct(c: int) -> float | None:
+            it = self.table.item(r, c)
+            if not it or not it.text().strip():
+                return None
+            try:
+                v = float(it.text().strip().rstrip("%"))
+            except ValueError:
+                return None
+            return int(v) if v.is_integer() else v
+
         return Step(
             kind=kind,  # type: ignore[arg-type]
             duration_s=_int(1) or 60,
-            target_w=_int(2),
-            ramp_from_w=_int(3),
-            ramp_to_w=_int(4),
+            target_pct=_pct(2),
+            ramp_from_pct=_pct(3),
+            ramp_to_pct=_pct(4),
             label=(self.table.item(r, 5).text() if self.table.item(r, 5) else ""),
         )
 
     def _add_step(self) -> None:
-        self._insert_row(Step(kind="steady", duration_s=60, target_w=120, label=""))
+        self._insert_row(Step(kind="steady", duration_s=60, target_pct=60, label=""))
 
     def _dup_step(self) -> None:
         r = self.table.currentRow()
@@ -228,12 +245,21 @@ class WorkoutBuilderView(QWidget):
 
     def _refresh_preview(self) -> None:
         wk = self._current_workout()
-        self.preview.set_workout(wk)
+        ftp = settings.get_ftp()
+        self.preview.set_workout(wk, ftp=ftp)
         secs = wk.total_duration_s
         n = len(wk.steps)
         self.total_label.setText(
-            f"Total: {secs // 60} min {secs % 60:02d} s  ·  {n} steps"
+            f"Total: {secs // 60} min {secs % 60:02d} s  ·  {n} steps  ·  "
+            f"targets are % of FTP ({ftp} W)"
         )
+        self.table.blockSignals(True)
+        for r, step in enumerate(wk.steps):
+            for col, pct in ((2, step.target_pct), (3, step.ramp_from_pct), (4, step.ramp_to_pct)):
+                it = self.table.item(r, col)
+                if it is not None:
+                    it.setToolTip("" if pct is None else f"{round(pct * ftp / 100)} W at FTP {ftp} W")
+        self.table.blockSignals(False)
 
     def _save(self) -> None:
         self._on_save(self._current_workout(), self._original_name)
