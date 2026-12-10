@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import physics, settings
+from .. import __version__, physics, settings
 from ..settings import DEFAULT_RIDES_DIR, DEFAULT_WORKOUTS_DIR
 from . import theme
 from .widgets import ToggleSwitch
@@ -282,6 +282,11 @@ class SettingsView(QWidget):
             self.reset_all_btn,
         )
         root.addWidget(danger)
+        root.addSpacing(16)
+        version = _hint_label(f"Indoor Trainer {__version__}")
+        version.setAlignment(Qt.AlignCenter)
+        version.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        root.addWidget(version)
         root.addStretch(1)
 
         self.set_rides_dir(rides_dir)

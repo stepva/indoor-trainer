@@ -15,6 +15,8 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
   `packaging/indoor-trainer.spec` into `dist/` (`.app` with the Bluetooth `Info.plist` key on macOS). Build on
   each target OS.
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
+- The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
+  and Settings shows it.
 - No test suite or linter config. Verify with a headless smoke test, constructing what you touched:
   `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. If it touches `QSettings`, redirect them to a temp
   dir first so the user's real settings aren't modified.
