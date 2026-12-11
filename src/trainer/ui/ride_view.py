@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import settings
+from .. import keep_awake, settings
 from ..ble.ftms import BikeSample, FtmsClient
 from ..ble.hrm import HrmClient
 from ..recording.autosave import (
@@ -599,6 +599,7 @@ class RideView(QWidget):
         if not self.ftms.connected:
             QMessageBox.warning(self, "Not connected", "Connect the trainer first.")
             return
+        keep_awake.acquire()
         # Countdown so the rider can get on the bike (0 s = start immediately).
         self._countdown_left = settings.get_countdown_s()
         if self._countdown_left <= 0:
@@ -646,6 +647,7 @@ class RideView(QWidget):
         """Abort a pre-workout countdown back to the idle state."""
         self._countdown_timer.stop()
         self._countdown_left = 0
+        keep_awake.release()
         self.metrics_stack.setCurrentIndex(0)
         self.status.setText("Countdown cancelled.")
         self._refresh_buttons()
@@ -712,6 +714,7 @@ class RideView(QWidget):
             self._cancel_countdown()
             return
         self._finish_done = True
+        keep_awake.release()
         self._timer.stop()
         self.runner.finish()
         out: Path | None = None
@@ -908,6 +911,7 @@ class RideView(QWidget):
                 self._finish()
             elif self._autosave_path is not None:
                 clear_autosave(self._autosave_path)  # rider chose to discard
+        keep_awake.release()
         self._timer.stop()
         asyncio.ensure_future(self._teardown_ble())
         self._on_back()

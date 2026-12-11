@@ -51,6 +51,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 |---|---|
 | `app.py` | Entry point: logging, `QApplication`, Fusion style + QSS theme, qasync loop, code-drawn app icon, opens `MainWindow` |
 | `settings.py` | `QSettings` getters/setters with defaults (rides/workouts folders, FTP) |
+| `keep_awake.py` | Prevents system/display sleep during a ride (`caffeinate -w <pid>` on macOS, `SetThreadExecutionState` on Windows) |
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
 | `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback |
 | `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
@@ -118,6 +119,8 @@ Behaviours worth preserving:
 - **Keyboard safety:** all buttons use `NoFocus` so Space can't "click" Back mid-workout; Space is
   pause/resume.
 - "-> Cooldown" jumps to the final step (bail out of a ramp test); Skip step on the last step finishes.
+- **Keep awake:** `keep_awake.acquire()` on Start (covers the countdown and pauses); released on countdown
+  cancel, finish, and leaving the ride screen.
 - Trainer target is clamped to the trainer's supported power range read at connect time.
 
 ## Recording & data
