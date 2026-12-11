@@ -23,7 +23,7 @@ from ..workout.model import Workout
 from .builder_view import WorkoutBuilderView
 from .library_view import LibraryView
 from .ride_view import RideView
-from .rides_view import RidesView
+from .rides_view import RidesView, delete_ride
 from .settings_view import SettingsView
 from .summary_view import FinishedRide, SummaryView, apply_plan_targets, compute_stats
 
@@ -71,9 +71,10 @@ class MainWindow(QMainWindow):
         )
         self.stack.addWidget(self.rides_view)
 
-        self.summary_view = SummaryView(on_done=self._show_library)
+        self.summary_view = SummaryView(on_done=self._show_library, on_discard=self._discard_finished_ride)
         self.stack.addWidget(self.summary_view)
         self._rides_dir = rides_dir
+        self._finished_ride: FinishedRide | None = None
 
         self.settings_view = SettingsView(
             rides_dir,
@@ -174,9 +175,19 @@ class MainWindow(QMainWindow):
             ride.fit_path,
             ride.png_path,
             write_png=True,
+            discardable=ride.result is not None,
         )
+        self._finished_ride = ride
         self.stack.setCurrentWidget(self.summary_view)
         self._offer_ftp_update(ride)
+
+    def _discard_finished_ride(self) -> None:
+        ride = self._finished_ride
+        if ride is None or ride.result is None:
+            return
+        if delete_ride(self, self._rides_dir, self.results_log, ride.result):
+            self._finished_ride = None
+            self._show_library()
 
     def _offer_ftp_update(self, ride: FinishedRide) -> None:
         """After an FTP test, offer to adopt the estimated FTP as the setting."""

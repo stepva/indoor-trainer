@@ -106,7 +106,9 @@ signals between screens. `MainWindow` is the only place that knows about more th
    progress, autosave every `AUTOSAVE_INTERVAL_S`, UI tiles, step caption.
 5. Finish happens automatically at workout end or via the button (guarded by `_finish_done`, so it's
    idempotent): write FIT, append `RideResult`, delete the autosave, then emit `FinishedRide` to
-   `MainWindow._show_ride_summary`, which shows the summary page and saves the share PNG.
+   `MainWindow._show_ride_summary`, which shows the summary page and saves the share PNG. The page's
+   "Discard ride" button (fresh rides only, via `FinishedRide.result`) reuses `rides_view.delete_ride`:
+   confirm, trash FIT + PNG, remove from `results.json`.
 6. BLE is torn down after finish so the next ride can reconnect.
 
 Behaviours worth preserving:

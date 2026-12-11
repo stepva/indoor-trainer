@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..recording.recorder import Record
-from ..recording.results import best_rolling_power_w, is_ftp_test_name
+from ..recording.results import RideResult, best_rolling_power_w, is_ftp_test_name
 from ..workout.model import Workout
 from . import theme
 from .widgets import build_profile_segments
@@ -70,6 +70,7 @@ class FinishedRide:
     stats: SummaryStats
     fit_path: Path | None
     png_path: Path | None
+    result: RideResult | None = None  # the results.json entry, for discarding
 
 
 @dataclass
@@ -626,9 +627,10 @@ class SummaryCard(QWidget):
 class SummaryView(QWidget):
     """Full-page workout summary shown after Finish (and from Past rides)."""
 
-    def __init__(self, on_done: Callable[[], None]) -> None:
+    def __init__(self, on_done: Callable[[], None], on_discard: Callable[[], None] | None = None) -> None:
         super().__init__()
         self._on_done = on_done
+        self._on_discard = on_discard
         self._fit_path: Path | None = None
         self._png_path: Path | None = None
 
@@ -658,6 +660,14 @@ class SummaryView(QWidget):
         root.addWidget(self.card, 1)
 
         ctrl = QHBoxLayout()
+        self.discard_btn = QPushButton("Discard ride")
+        self.discard_btn.setProperty("danger", True)
+        self.discard_btn.setFixedHeight(40)
+        self.discard_btn.setFocusPolicy(Qt.NoFocus)
+        self.discard_btn.setVisible(False)
+        if on_discard is not None:
+            self.discard_btn.clicked.connect(on_discard)
+        ctrl.addWidget(self.discard_btn)
         ctrl.addStretch(1)
         self.reveal_img_btn = QPushButton("Reveal share image")
         self.reveal_img_btn.setFixedHeight(40)
@@ -684,9 +694,11 @@ class SummaryView(QWidget):
         png_path: Path | None,
         *,
         write_png: bool = False,
+        discardable: bool = False,
     ) -> None:
         """Populate the page. With write_png=True, (re)renders the share PNG."""
         self.card.set_data(workout, records, stats)
+        self.discard_btn.setVisible(discardable and self._on_discard is not None)
         self._fit_path = fit_path
         self._png_path = png_path
         if write_png and png_path is not None and not self.card.save_png(png_path):

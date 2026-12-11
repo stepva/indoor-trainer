@@ -167,27 +167,33 @@ class RidesView(QWidget):
             self.list.setItemWidget(it, row)
 
     def _delete(self, result: RideResult) -> None:
-        when = time.strftime("%a %d %b %Y at %H:%M", time.localtime(result.started_at_unix))
-        box = QMessageBox(self)
-        box.setWindowTitle("Delete ride?")
-        box.setText(f"Delete \u201c{result.workout_name}\u201d from {when}?")
-        box.setInformativeText("Its FIT file and share image will be moved to the Trash.")
-        delete = box.addButton("Delete ride", QMessageBox.DestructiveRole)
-        delete.setProperty("danger", True)
-        cancel = box.addButton("Cancel", QMessageBox.RejectRole)
-        box.setDefaultButton(cancel)
-        box.exec()
-        if box.clickedButton() is not delete:
-            return
-        if result.fit_file:
-            fit = self._rides_dir / result.fit_file
-            # Trash rather than unlink so a mis-click is recoverable; the FIT must go too,
-            # otherwise backfill would re-import the ride on next start.
-            for p in (fit, fit.with_suffix(".png")):
-                if p.exists() and not QFile.moveToTrash(str(p)):
-                    log.warning("Could not move %s to the Trash", p)
-                    if p.suffix == ".fit":
-                        QMessageBox.warning(self, "Delete failed", f"Could not move {p.name} to the Trash.")
-                        return
-        self._log.remove(result)
-        self.refresh()
+        if delete_ride(self, self._rides_dir, self._log, result):
+            self.refresh()
+
+
+def delete_ride(parent: QWidget, rides_dir: Path, results_log: ResultsLog, result: RideResult) -> bool:
+    """Confirm, then trash the ride's FIT + PNG and drop it from the log. Returns True if deleted."""
+    when = time.strftime("%a %d %b %Y at %H:%M", time.localtime(result.started_at_unix))
+    box = QMessageBox(parent)
+    box.setWindowTitle("Delete ride?")
+    box.setText(f"Delete \u201c{result.workout_name}\u201d from {when}?")
+    box.setInformativeText("Its FIT file and share image will be moved to the Trash.")
+    delete = box.addButton("Delete ride", QMessageBox.DestructiveRole)
+    delete.setProperty("danger", True)
+    cancel = box.addButton("Cancel", QMessageBox.RejectRole)
+    box.setDefaultButton(cancel)
+    box.exec()
+    if box.clickedButton() is not delete:
+        return False
+    if result.fit_file:
+        fit = rides_dir / result.fit_file
+        # Trash rather than unlink so a mis-click is recoverable; the FIT must go too,
+        # otherwise backfill would re-import the ride on next start.
+        for p in (fit, fit.with_suffix(".png")):
+            if p.exists() and not QFile.moveToTrash(str(p)):
+                log.warning("Could not move %s to the Trash", p)
+                if p.suffix == ".fit":
+                    QMessageBox.warning(parent, "Delete failed", f"Could not move {p.name} to the Trash.")
+                    return False
+    results_log.remove(result)
+    return True

@@ -763,6 +763,7 @@ class RideView(QWidget):
                 stats=stats,
                 fit_path=out,
                 png_path=self.rides_dir / f"{base}.png",
+                result=self._last_result,
             )
         asyncio.ensure_future(self._teardown_ble())
         play_system_sound("Hero")
