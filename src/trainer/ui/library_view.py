@@ -202,7 +202,7 @@ class ImportExamplesDialog(QDialog):
 
     def __init__(self, examples: list[Workout], parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Starter workouts")
+        self.setWindowTitle("Workout templates")
         self.setMinimumSize(560, 520)
         self._examples = examples
 
@@ -371,7 +371,7 @@ class LibraryView(QWidget):
         empty_text.setAlignment(Qt.AlignCenter)
         empty_text.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 15px; background: transparent;")
         empty_col.addWidget(empty_text)
-        self.empty_import_btn = QPushButton("Browse starter workouts")
+        self.empty_import_btn = QPushButton("Browse workout templates")
         self.empty_import_btn.setProperty("primary", True)
         self.empty_import_btn.setMinimumHeight(38)
         self.empty_import_btn.clicked.connect(lambda *_: self._import_examples())
@@ -396,7 +396,7 @@ class LibraryView(QWidget):
         del_btn.setProperty("danger", True)
         del_btn.clicked.connect(self._delete_selected)
         self.list.itemSelectionChanged.connect(self._update_action_buttons)
-        self.import_btn = QPushButton("Starter workouts…")
+        self.import_btn = QPushButton("Workout templates")
         self.import_btn.clicked.connect(lambda *_: self._import_examples())
         actions.addWidget(dup_btn)
         actions.addWidget(del_btn)
@@ -441,7 +441,7 @@ class LibraryView(QWidget):
         self.import_btn.setToolTip(
             "Add ready-made workouts to your library"
             if has_examples
-            else "You already have all the starter workouts"
+            else "You already have all the workout templates"
         )
         self.empty_import_btn.setVisible(has_examples)
         skipped = self._lib.skipped
