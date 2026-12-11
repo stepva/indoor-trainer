@@ -46,7 +46,7 @@ from ..recording.recorder import Record
 from ..recording.results import RideResult, best_rolling_power_w, is_ftp_test_name
 from ..workout.model import Workout
 from . import theme
-from .widgets import build_profile_segments
+from .widgets import build_profile_segments, open_strava_upload
 
 log = logging.getLogger(__name__)
 
@@ -675,12 +675,16 @@ class SummaryView(QWidget):
         self.reveal_fit_btn = QPushButton("Reveal FIT")
         self.reveal_fit_btn.setFixedHeight(40)
         self.reveal_fit_btn.clicked.connect(self._reveal_fit)
+        self.strava_btn = QPushButton("Upload to Strava")
+        self.strava_btn.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
+        self.strava_btn.setFixedHeight(40)
+        self.strava_btn.clicked.connect(lambda *_: open_strava_upload(self._fit_path))
         done = QPushButton("Done")
         done.setProperty("primary", True)
         done.setFixedHeight(40)
         done.setMinimumWidth(120)
         done.clicked.connect(self._on_done)
-        for b in (self.reveal_img_btn, self.reveal_fit_btn, done):
+        for b in (self.reveal_img_btn, self.reveal_fit_btn, self.strava_btn, done):
             b.setFocusPolicy(Qt.NoFocus)
             ctrl.addWidget(b)
         root.addLayout(ctrl)
@@ -704,6 +708,7 @@ class SummaryView(QWidget):
         if write_png and png_path is not None and not self.card.save_png(png_path):
             self._png_path = None
         self.reveal_fit_btn.setVisible(fit_path is not None and fit_path.exists())
+        self.strava_btn.setVisible(fit_path is not None and fit_path.exists())
         self.reveal_img_btn.setVisible(self._png_path is not None and self._png_path.exists())
         status_bits = []
         if fit_path is not None and fit_path.exists():

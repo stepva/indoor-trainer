@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from ..recording.results import ResultsLog, RideResult
 from . import theme
+from .widgets import open_strava_upload
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +88,10 @@ class _RideRow(QFrame):
             reveal = QPushButton("Reveal FIT")
             reveal.clicked.connect(lambda *_: self._reveal(fit_path))
             h.addWidget(reveal)
+            strava = QPushButton("Upload to Strava")
+            strava.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
+            strava.clicked.connect(lambda *_: open_strava_upload(fit_path))
+            h.addWidget(strava)
         if on_delete is not None:
             delete = QPushButton("Delete")
             delete.setProperty("danger", True)

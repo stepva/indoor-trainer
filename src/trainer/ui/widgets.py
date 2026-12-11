@@ -6,10 +6,21 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import Property, QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import (
+    Property,
+    QEasingCurve,
+    QPointF,
+    QPropertyAnimation,
+    QRectF,
+    QSize,
+    Qt,
+    QUrl,
+    Signal,
+)
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QDesktopServices,
     QFont,
     QFontMetrics,
     QLinearGradient,
@@ -490,6 +501,19 @@ def play_system_sound(name: str) -> None:
         )
     except Exception:
         pass
+
+
+STRAVA_UPLOAD_URL = "https://www.strava.com/upload/select"
+
+
+def open_strava_upload(fit_path: Path | None) -> None:
+    """Open Strava's upload page and reveal the FIT in Finder, ready to drag in."""
+    QDesktopServices.openUrl(QUrl(STRAVA_UPLOAD_URL))
+    if fit_path is not None and fit_path.exists():
+        try:
+            subprocess.Popen(["open", "-R", str(fit_path)])
+        except Exception:
+            pass
 
 
 # ---------------------------------------------------------------------------
