@@ -89,6 +89,7 @@ class _RideRow(QFrame):
             reveal.clicked.connect(lambda *_: self._reveal(fit_path))
             h.addWidget(reveal)
             strava = QPushButton("Upload to Strava")
+            strava.setProperty("strava", True)
             strava.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
             strava.clicked.connect(lambda *_: open_strava_upload(fit_path))
             h.addWidget(strava)

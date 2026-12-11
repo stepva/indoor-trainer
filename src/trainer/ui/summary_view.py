@@ -676,6 +676,7 @@ class SummaryView(QWidget):
         self.reveal_fit_btn.setFixedHeight(40)
         self.reveal_fit_btn.clicked.connect(self._reveal_fit)
         self.strava_btn = QPushButton("Upload to Strava")
+        self.strava_btn.setProperty("strava", True)
         self.strava_btn.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
         self.strava_btn.setFixedHeight(40)
         self.strava_btn.clicked.connect(lambda *_: open_strava_upload(self._fit_path))

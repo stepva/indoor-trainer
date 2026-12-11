@@ -27,6 +27,8 @@ PRIMARY = "#5b8def"
 PRIMARY_HOVER = "#6e9cff"
 DANGER = "#ef4444"
 DANGER_MUTED = "#c27b7b"  # quiet warnings
+STRAVA = "#fc4c02"  # Strava brand orange
+STRAVA_HOVER = "#ff6a2b"
 
 
 # ---------- Training-zone palette (Coggan 7-zone, thresholds in % of FTP) ----
@@ -122,6 +124,18 @@ QPushButton[primary="true"]:disabled {{
     background-color: #2c3346;
     border-color: #2c3346;
     color: {TEXT_MUTED};
+}}
+
+/* Strava button */
+QPushButton[strava="true"] {{
+    background-color: {STRAVA};
+    border: 1px solid {STRAVA};
+    color: white;
+    font-weight: 600;
+}}
+QPushButton[strava="true"]:hover {{
+    background-color: {STRAVA_HOVER};
+    border-color: {STRAVA_HOVER};
 }}
 
 /* Danger button */
