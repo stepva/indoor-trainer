@@ -59,6 +59,7 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
         handlers=[logging.StreamHandler(), file_handler],
+        force=True,  # fit_tool adds a root handler on import, which would make this a no-op
     )
 
     def _log_uncaught(exc_type, exc, tb):

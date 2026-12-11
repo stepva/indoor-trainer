@@ -58,6 +58,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `workout/model.py` | `Step` (`steady`/`ramp`/`free`, %FTP targets) and `Workout` dataclasses, versioned JSON round-trip |
 | `workout/library.py` | `WorkoutLibrary`: one JSON per workout in `workouts/` (filename = slug of name); lists/imports bundled examples from `workout-examples/` |
 | `workout/runner.py` | `WorkoutRunner` state machine (IDLE/RUNNING/PAUSED/FINISHED): step progression, skip, jump to last step, ride-wide watt bias |
+| `workout/clock.py` | `TickClock`: how many wall-clock seconds are due, so delayed/throttled 1 Hz ticks are caught up instead of lost |
 | `recording/recorder.py` | `Recorder`: latest sensor values -> one `Record` per second (power, cadence, HR, speed, distance, target, step index) |
 | `recording/fit_writer.py` | FIT activity: file id, 1 Hz records, one lap per step, session, activity |
 | `recording/autosave.py` | Crash safety: hidden `.autosave__*.json` each minute; recovered into FIT + results at next start |
@@ -120,7 +121,10 @@ Behaviours worth preserving:
   pause/resume.
 - "-> Cooldown" jumps to the final step (bail out of a ramp test); Skip step on the last step finishes.
 - **Keep awake:** `keep_awake.acquire()` on Start (covers the countdown and pauses); released on countdown
-  cancel, finish, and leaving the ride screen.
+  cancel, finish, and leaving the ride screen. On macOS it also opts out of App Nap, which froze the
+  ride timer when the display turned off.
+- **Wall-clock ticks:** `_tick` runs `TickClock.due()` ticks, catching up late/throttled timer fires;
+  a stall over `MAX_CATCH_UP_S` (likely sleep) pauses the ride instead of inventing data.
 - Trainer target is clamped to the trainer's supported power range read at connect time.
 
 ## Recording & data

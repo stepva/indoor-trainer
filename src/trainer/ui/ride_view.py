@@ -46,6 +46,7 @@ from ..recording.autosave import (
 from ..recording.fit_writer import write_fit
 from ..recording.recorder import Recorder
 from ..recording.results import ResultsLog, RideResult, summarize
+from ..workout.clock import MAX_CATCH_UP_S, TickClock
 from ..workout.model import Workout
 from ..workout.runner import BIAS_LIMIT_W, State, WorkoutRunner
 from . import theme
@@ -181,6 +182,7 @@ class RideView(QWidget):
         self._timer = QTimer(self)
         self._timer.setInterval(1000)
         self._timer.timeout.connect(self._tick)
+        self._clock = TickClock()
 
         # Pre-workout countdown
         self._countdown_left: int = 0
@@ -638,6 +640,7 @@ class RideView(QWidget):
             self._autosave_path = autosave_path(
                 self.rides_dir, self.workout.name, self.recorder.started_at_unix
             )
+        self._clock.reset(time.monotonic())
         self._timer.start()
         self._refresh_buttons()
         self.status.setText("Workout started · pedal!")
@@ -825,19 +828,34 @@ class RideView(QWidget):
         ) and now - self._last_bike_at > SENSOR_STALE_S:
             self._clear_bike()
         if self.runner.state == State.RUNNING:
-            result = self.runner.tick()
-            self.recorder.current_step_idx = self.runner.step_idx
-            self.recorder.tick(1.0)
+            due = self._clock.due(now)
+            if due > MAX_CATCH_UP_S:
+                # Probably the computer slept: don't invent minutes of riding.
+                log.warning("Ride timer stalled for %d s; pausing the ride", due)
+                self.runner.pause()
+                self.status.setText("Paused · the ride timer stalled (did the computer sleep?).")
+                self._refresh_buttons()
+                due = 0
+            elif due > 1:
+                log.warning("Ride timer ran %d s late; catching up", due - 1)
+            step_changed = False
+            for _ in range(due):
+                result = self.runner.tick()
+                self.recorder.current_step_idx = self.runner.step_idx
+                self.recorder.tick(1.0)
+                self._maybe_autosave()
+                step_changed |= result.step_changed
+                if result.finished:
+                    # Auto-save the ride the moment the workout ends — don't rely
+                    # on the rider pressing Finish.
+                    self._finish()
+                    return
             self.workout_bar.set_progress(self.runner.elapsed_s, self.runner.step_idx)
-            self._maybe_autosave()
-            if result.finished:
-                # Auto-save the ride the moment the workout ends — don't rely
-                # on the rider pressing Finish.
-                self._finish()
-                return
-            if result.step_changed:
+            if step_changed:
                 # Distinct tone for the start of a new block.
                 play_system_sound("Glass")
+        else:
+            self._clock.reset(now)
         self._update_displays()
         self._update_step_caption()
         if self.runner.state == State.FINISHED:
