@@ -86,8 +86,8 @@ signals between screens. `MainWindow` is the only place that knows about more th
 - Storage: `<workouts folder>/<slug>.json` (default `<project>/workouts`, configurable in Settings;
   `MainWindow._change_workouts_dir` repoints the shared `WorkoutLibrary.root`). Renaming in the builder deletes the old file (`save(old_name=...)`).
   `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library).
-- Examples: `workout-examples/*.json` (tracked) are never copied automatically. The library's "Starter
-  workouts…" button (and the empty-library prompt) opens `ImportExamplesDialog`, listing examples whose
+- Examples: `workout-examples/*.json` (tracked) are never copied automatically. The library's "Workout
+  templates" button (and the empty-library prompt) opens `ImportExamplesDialog`, listing examples whose
   slug file isn't already in the workouts folder (`WorkoutLibrary.available_examples`), all unchecked.
 - `Workout.ftp_test` flags FTP-test workouts (see FTP below); it is only written to JSON when true.
 - `Workout.created_at` (unix time, optional) drives the library's "Created" sort. `WorkoutLibrary.save` fills
