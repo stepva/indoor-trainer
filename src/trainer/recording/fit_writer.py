@@ -106,7 +106,7 @@ def write_fit(
             if cads:
                 lap.avg_cadence = int(sum(cads) / len(cads))
             lap.sport = Sport.CYCLING
-            lap.sub_sport = SubSport.INDOOR_CYCLING
+            lap.sub_sport = SubSport.VIRTUAL_ACTIVITY
             try:
                 if 0 <= step_idx < len(workout.steps):
                     lap.wkt_step_index = step_idx
@@ -122,7 +122,7 @@ def write_fit(
         sess.timestamp = end_ms
         sess.start_time = start_ms
         sess.sport = Sport.CYCLING
-        sess.sub_sport = SubSport.INDOOR_CYCLING
+        sess.sub_sport = SubSport.VIRTUAL_ACTIVITY
         sess.total_elapsed_time = float(records[-1].t_s + 1)
         sess.total_timer_time = sess.total_elapsed_time
         sess.total_distance = float(records[-1].distance_m)

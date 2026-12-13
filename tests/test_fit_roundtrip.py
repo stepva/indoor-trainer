@@ -77,3 +77,20 @@ def test_backfill_imports_unknown_fits_once(tmp_path, ride):
     assert r.workout_name == "test-intervals"
     assert r.fit_file == "20251206-120000__test-intervals.fit"
     assert r.avg_power_w == round(sum(x.power_w for x in records) / len(records))
+
+
+def test_fit_marked_as_virtual_ride(tmp_path, ride):
+    # Strava imports cycling + virtual_activity as a Virtual Ride.
+    from fit_tool.fit_file import FitFile
+    from fit_tool.profile.messages.lap_message import LapMessage
+    from fit_tool.profile.messages.session_message import SessionMessage
+    from fit_tool.profile.profile_type import Sport, SubSport
+
+    workout, records = ride
+    path = write_fit(out_path=tmp_path / "ride.fit", workout=workout, started_at_unix=START, records=records)
+    msgs = [r.message for r in FitFile.from_file(str(path)).records]
+    tagged = [m for m in msgs if isinstance(m, (SessionMessage, LapMessage))]
+    assert any(isinstance(m, SessionMessage) for m in tagged)
+    for m in tagged:
+        assert m.sport == Sport.CYCLING.value
+        assert m.sub_sport == SubSport.VIRTUAL_ACTIVITY.value
