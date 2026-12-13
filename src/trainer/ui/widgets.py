@@ -522,3 +522,46 @@ def open_strava_upload(fit_path: Path | None) -> None:
 
 Tile = MetricTile
 HeroTile = MetricTile
+
+
+class PowerSparkline(QWidget):
+    """Tiny power-over-time line (no axes) so rides are recognisable at a glance."""
+
+    def __init__(self, trace: list[int] | None = None, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._trace = trace or []
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def set_trace(self, trace: list[int] | None) -> None:
+        self._trace = trace or []
+        self.update()
+
+    def paintEvent(self, ev: QPaintEvent) -> None:
+        if len(self._trace) < 2:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(1, 2, -1, -1)
+        top = max(self._trace) or 1
+        step = r.width() / (len(self._trace) - 1)
+        pts = [
+            QPointF(r.left() + i * step, r.bottom() - r.height() * w / top) for i, w in enumerate(self._trace)
+        ]
+        line = QPainterPath(pts[0])
+        for pt in pts[1:]:
+            line.lineTo(pt)
+        fill = QPainterPath(line)
+        fill.lineTo(r.right(), r.bottom())
+        fill.lineTo(r.left(), r.bottom())
+        fill.closeSubpath()
+        color = QColor(theme.ACCENT_POWER)
+        grad = QLinearGradient(0, r.top(), 0, r.bottom())
+        faint = QColor(color)
+        faint.setAlpha(70)
+        grad.setColorAt(0, faint)
+        faint.setAlpha(0)
+        grad.setColorAt(1, faint)
+        p.fillPath(fill, QBrush(grad))
+        p.setPen(QPen(color, 1.5))
+        p.drawPath(line)
+        p.end()

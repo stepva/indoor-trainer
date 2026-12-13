@@ -94,3 +94,46 @@ def test_fit_marked_as_virtual_ride(tmp_path, ride):
     for m in tagged:
         assert m.sport == Sport.CYCLING.value
         assert m.sub_sport == SubSport.VIRTUAL_ACTIVITY.value
+
+
+def test_fill_missing_traces_from_fit(tmp_path, ride):
+    import json
+
+    workout, records = ride
+    write_fit(out_path=tmp_path / "ride.fit", workout=workout, started_at_unix=START, records=records)
+    log = ResultsLog(tmp_path / "results.json")
+    # An entry from before power_trace existed, plus one whose FIT is gone.
+    (tmp_path / "results.json").write_text(
+        json.dumps(
+            [
+                {
+                    "started_at_unix": START,
+                    "workout_name": "W",
+                    "duration_s": 21,
+                    "distance_m": 0.0,
+                    "avg_power_w": None,
+                    "avg_hr_bpm": None,
+                    "best_1min_w": None,
+                    "ftp_estimate_w": None,
+                    "fit_file": "ride.fit",
+                },
+                {
+                    "started_at_unix": START + 1,
+                    "workout_name": "W",
+                    "duration_s": 21,
+                    "distance_m": 0.0,
+                    "avg_power_w": None,
+                    "avg_hr_bpm": None,
+                    "best_1min_w": None,
+                    "ftp_estimate_w": None,
+                    "fit_file": "missing.fit",
+                },
+            ]
+        )
+    )
+    assert log.load()[0].power_trace is None
+    assert log.fill_missing_traces(tmp_path) == 1
+    filled, missing = log.load()
+    assert filled.power_trace and len(filled.power_trace) == len(records)
+    assert missing.power_trace is None
+    assert log.fill_missing_traces(tmp_path) == 0

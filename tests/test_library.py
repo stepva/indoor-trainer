@@ -91,3 +91,13 @@ def test_available_examples_excludes_imported(lib, tmp_path, monkeypatch):
     lib.import_examples([w for w in lib.available_examples() if w.name == "One"])
     assert [w.name for w in lib.available_examples()] == ["Two"]
     assert lib.list()[0].created_at is not None
+
+
+def test_match_workout_by_name_then_slug():
+    from trainer.workout.library import match_workout
+    from trainer.workout.model import Workout
+
+    ws = [Workout(name="4x8 Threshold"), Workout(name="Pyramid")]
+    assert match_workout(ws, "4x8 threshold") is ws[0]
+    assert match_workout(ws, "4x8-threshold") is ws[0]  # name recovered from a FIT file name
+    assert match_workout(ws, "Gone") is None

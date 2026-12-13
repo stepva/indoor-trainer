@@ -59,6 +59,35 @@ def zone_color_for_watts(watts: int | None, ftp: int | None) -> QColor:
     return QColor(ZONE_COLORS[-1][0])
 
 
+# Drop-down menus. Also applied directly to each QMenu, because a parent row's
+# `background: transparent` stylesheet would otherwise cascade into the popup.
+MENU_QSS = f"""
+QMenu {{
+    background-color: {BG_ELEVATED};
+    border: 1px solid {BORDER};
+    border-radius: 8px;
+    padding: 4px;
+}}
+QMenu::item {{
+    color: {TEXT};
+    background: transparent;
+    padding: 6px 18px;
+    border-radius: 5px;
+    font-size: 13px;
+}}
+QMenu::item:selected {{
+    background-color: {BG_CARD};
+}}
+QMenu::item:disabled {{
+    color: {TEXT_MUTED};
+}}
+QMenu::separator {{
+    height: 1px;
+    background: {BORDER};
+    margin: 4px 8px;
+}}
+"""
+
 # ---------- Global stylesheet ------------------------------------------------
 
 QSS = f"""
@@ -247,3 +276,5 @@ QToolTip {{
     padding: 4px 8px;
 }}
 """
+
+QSS += MENU_QSS

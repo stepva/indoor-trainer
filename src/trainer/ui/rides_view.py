@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSizePolicy,
@@ -23,8 +24,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..recording.results import ResultsLog, RideResult
+from ..workout.library import match_workout
+from ..workout.model import Workout
 from . import theme
-from .widgets import open_strava_upload
+from .widgets import PowerSparkline, open_strava_upload
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +39,8 @@ class _RideRow(QFrame):
         fit_path: Path | None,
         on_summary: Callable[[RideResult], None] | None = None,
         on_delete: Callable[[RideResult], None] | None = None,
+        workout: Workout | None = None,
+        on_ride_again: Callable[[Workout], None] | None = None,
     ) -> None:
         super().__init__()
         self.setFrameShape(QFrame.NoFrame)
@@ -45,9 +50,15 @@ class _RideRow(QFrame):
         h.setSpacing(14)
 
         # Name + date column
-        info = QVBoxLayout()
+        info_box = QWidget()
+        info_box.setFixedWidth(250)  # fixed so the graphs line up from row to row
+        info_box.setStyleSheet("background: transparent;")
+        info = QVBoxLayout(info_box)
+        info.setContentsMargins(0, 0, 0, 0)
         info.setSpacing(2)
         name = QLabel(result.workout_name)
+        name.setToolTip(result.workout_name)
+        name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # clip long names
         name.setStyleSheet(
             f"color: {theme.TEXT}; font-size: 15px; font-weight: 600; background: transparent;"
         )
@@ -56,7 +67,11 @@ class _RideRow(QFrame):
         info.addWidget(name)
         info.addWidget(when)
         info.addStretch(1)
-        h.addLayout(info, 1)
+        h.addWidget(info_box)
+
+        spark = PowerSparkline(result.power_trace)
+        spark.setFixedSize(180, 44)
+        h.addWidget(spark)
 
         # Stats line
         bits = [f"{result.duration_s // 60} min", f"{result.distance_m / 1000.0:.1f} km"]
@@ -69,6 +84,7 @@ class _RideRow(QFrame):
         stats = QLabel("   ·   ".join(bits))
         stats.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 13px; background: transparent;")
         h.addWidget(stats)
+        h.addStretch(1)
 
         # FTP badge (ramp/FTP tests only)
         if result.ftp_estimate_w is not None:
@@ -80,24 +96,51 @@ class _RideRow(QFrame):
             )
             h.addWidget(badge)
 
-        if fit_path is not None and fit_path.exists():
-            if on_summary is not None:
-                summary = QPushButton("Summary")
-                summary.clicked.connect(lambda *_: on_summary(result))
-                h.addWidget(summary)
-            reveal = QPushButton("Reveal FIT")
-            reveal.clicked.connect(lambda *_: self._reveal(fit_path))
-            h.addWidget(reveal)
-            strava = QPushButton("Upload to Strava")
-            strava.setProperty("strava", True)
-            strava.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
-            strava.clicked.connect(lambda *_: open_strava_upload(fit_path))
-            h.addWidget(strava)
+        has_fit = fit_path is not None and fit_path.exists()
+        self._open_summary = (lambda: on_summary(result)) if has_fit and on_summary else None
+        if self._open_summary is not None:
+            self.setCursor(Qt.PointingHandCursor)
+            self.setToolTip("Open summary")
+            summary = QPushButton("Summary")
+            summary.setFocusPolicy(Qt.NoFocus)
+            summary.clicked.connect(lambda *_: self._open_summary())
+            h.addWidget(summary)
+
+        actions = QPushButton("Actions")
+        actions.setFocusPolicy(Qt.NoFocus)
+        menu = QMenu(actions)
+        menu.setStyleSheet(theme.MENU_QSS)
+        if on_ride_again is not None:
+            again = menu.addAction("Ride this workout again")
+            again.setEnabled(workout is not None)
+            if workout is not None:
+                again.triggered.connect(lambda *_: on_ride_again(workout))
+            else:
+                again.setToolTip("This workout is no longer in your library")
+            menu.addSeparator()
+        png_path = fit_path.with_suffix(".png") if fit_path is not None else None
+        reveal_img = menu.addAction("Reveal share image")
+        reveal_img.setEnabled(png_path is not None and png_path.exists())
+        reveal_img.triggered.connect(lambda *_: self._reveal(png_path))
+        reveal = menu.addAction("Reveal FIT")
+        reveal.setEnabled(has_fit)
+        reveal.triggered.connect(lambda *_: self._reveal(fit_path))
+        strava = menu.addAction("Upload to Strava")
+        strava.setEnabled(has_fit)
+        strava.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
+        strava.triggered.connect(lambda *_: open_strava_upload(fit_path))
+        menu.setToolTipsVisible(True)
         if on_delete is not None:
-            delete = QPushButton("Delete")
-            delete.setProperty("danger", True)
-            delete.clicked.connect(lambda *_: on_delete(result))
-            h.addWidget(delete)
+            menu.addSeparator()
+            menu.addAction("Delete…").triggered.connect(lambda *_: on_delete(result))
+        actions.setMenu(menu)
+        h.addWidget(actions)
+
+    def mouseReleaseEvent(self, ev) -> None:
+        if ev.button() == Qt.LeftButton and self._open_summary is not None and self.rect().contains(ev.pos()):
+            self._open_summary()
+            return
+        super().mouseReleaseEvent(ev)
 
     @staticmethod
     def _reveal(path: Path) -> None:
@@ -114,8 +157,12 @@ class RidesView(QWidget):
         rides_dir: Path,
         on_back: Callable[[], None],
         on_summary: Callable[[RideResult], None] | None = None,
+        list_workouts: Callable[[], list[Workout]] | None = None,
+        on_ride_again: Callable[[Workout], None] | None = None,
     ) -> None:
         super().__init__()
+        self._list_workouts = list_workouts
+        self._on_ride_again = on_ride_again
         self._log = results_log
         self._rides_dir = rides_dir
         self._on_summary = on_summary
@@ -160,14 +207,23 @@ class RidesView(QWidget):
 
     def refresh(self) -> None:
         self.list.clear()
+        self._log.fill_missing_traces(self._rides_dir)
         results = self._log.load()
         self.count_label.setText(f"{len(results)} ride{'s' if len(results) != 1 else ''}")
         self.empty_label.setVisible(not results)
         self.list.setVisible(bool(results))
+        workouts = self._list_workouts() if self._list_workouts else []
         for r in reversed(results):  # newest first
             it = QListWidgetItem(self.list)
             fit_path = self._rides_dir / r.fit_file if r.fit_file else None
-            row = _RideRow(r, fit_path, on_summary=self._on_summary, on_delete=self._delete)
+            row = _RideRow(
+                r,
+                fit_path,
+                on_summary=self._on_summary,
+                on_delete=self._delete,
+                workout=match_workout(workouts, r.workout_name),
+                on_ride_again=self._on_ride_again,
+            )
             it.setSizeHint(QSize(0, 72))
             self.list.addItem(it)
             self.list.setItemWidget(it, row)

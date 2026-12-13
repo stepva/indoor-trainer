@@ -41,6 +41,17 @@ def _stored_created(p: Path) -> float | None:
     return float(value) if isinstance(value, (int, float)) else None
 
 
+def match_workout(workouts: list[Workout], name: str) -> Workout | None:
+    """The workout a ride was recorded with: same name ignoring case, else same slug
+    (rides imported from FIT files only know the slug from the file name)."""
+    wanted = name.strip().lower()
+    for w in workouts:
+        if w.name.strip().lower() == wanted:
+            return w
+    slug = _slug(name)
+    return next((w for w in workouts if _slug(w.name) == slug), None)
+
+
 class WorkoutLibrary:
     def __init__(self, root: Path) -> None:
         self.root = root

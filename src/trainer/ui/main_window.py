@@ -18,7 +18,7 @@ from ..recording.results import (
     backfill_from_fit_dir,
     ftp_from_fit,
 )
-from ..workout.library import WorkoutLibrary
+from ..workout.library import WorkoutLibrary, match_workout
 from ..workout.model import Workout
 from .builder_view import WorkoutBuilderView
 from .library_view import LibraryView
@@ -68,6 +68,8 @@ class MainWindow(QMainWindow):
             rides_dir,
             on_back=self._show_library,
             on_summary=self._open_past_summary,
+            list_workouts=self.library.list,
+            on_ride_again=self._open_ride,
         )
         self.stack.addWidget(self.rides_view)
 
@@ -218,8 +220,7 @@ class MainWindow(QMainWindow):
             return
         # Find the workout for the structure chart; names may have drifted, so
         # match loosely and fall back to traces-only if nothing fits.
-        wanted = result.workout_name.strip().lower()
-        workout = next((w for w in self.library.list() if w.name.strip().lower() == wanted), None)
+        workout = match_workout(self.library.list(), result.workout_name)
         ftp = result.ftp_w or ftp_from_fit(fit_path) or settings.get_ftp()
         apply_plan_targets(records, workout, ftp)
         stats = compute_stats(

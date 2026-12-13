@@ -50,6 +50,27 @@ class RideResult:
     ftp_estimate_w: int | None  # FTP/ramp tests only: 0.75 x best 1 min
     fit_file: str | None = None  # basename of the FIT in the rides dir
     ftp_w: int | None = None  # FTP setting in force when the ride was recorded
+    # Downsampled power for the Past rides graph; None = not computed yet, [] = no power data.
+    power_trace: list[int] | None = None
+
+
+TRACE_POINTS = 60
+
+
+def power_trace(records: list[Record], points: int = TRACE_POINTS) -> list[int]:
+    """Average power in `points` equal chunks of the ride (fewer for short rides).
+
+    Seconds without a reading count as 0 W so gaps show as dips. [] if no power at all.
+    """
+    if not any(r.power_w is not None for r in records):
+        return []
+    n = len(records)
+    k = min(points, n)
+    out: list[int] = []
+    for i in range(k):
+        chunk = records[i * n // k : (i + 1) * n // k]
+        out.append(int(round(sum(r.power_w or 0 for r in chunk) / len(chunk))))
+    return out
 
 
 def summarize(
@@ -78,6 +99,7 @@ def summarize(
         best_1min_w=best1,
         ftp_estimate_w=ftp,
         ftp_w=ftp_w,
+        power_trace=power_trace(records),
     )
 
 
@@ -101,15 +123,39 @@ class ResultsLog:
                 continue
         return out
 
-    def append(self, result: RideResult) -> None:
-        results = self.load()
-        results.append(result)
-        results.sort(key=lambda r: r.started_at_unix)
+    def _write(self, results: list[RideResult]) -> None:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps([asdict(r) for r in results], indent=2))
         except Exception:
             log.exception("Failed to write results log")
+
+    def append(self, result: RideResult) -> None:
+        results = self.load()
+        results.append(result)
+        results.sort(key=lambda r: r.started_at_unix)
+        self._write(results)
+
+    def fill_missing_traces(self, rides_dir: Path) -> int:
+        """One-off: compute `power_trace` from the FIT for rides logged before it existed."""
+        results = self.load()
+        filled = 0
+        for r in results:
+            if r.power_trace is not None or not r.fit_file:
+                continue
+            path = rides_dir / r.fit_file
+            if not path.exists():
+                continue
+            try:
+                records, _ = _records_from_fit(path)
+            except Exception:
+                log.warning("Could not read power from %s", r.fit_file)
+                records = []
+            r.power_trace = power_trace(records)
+            filled += 1
+        if filled:
+            self._write(results)
+        return filled
 
     def remove(self, result: RideResult) -> None:
         results = [
@@ -117,10 +163,7 @@ class ResultsLog:
             for r in self.load()
             if (r.started_at_unix, r.fit_file) != (result.started_at_unix, result.fit_file)
         ]
-        try:
-            self.path.write_text(json.dumps([asdict(r) for r in results], indent=2))
-        except Exception:
-            log.exception("Failed to write results log")
+        self._write(results)
 
 
 COMPLETED_FRACTION = 0.5  # rides shorter than this share of the plan count as abandoned

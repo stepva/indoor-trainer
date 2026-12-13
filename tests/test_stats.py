@@ -124,3 +124,25 @@ def test_workout_history_counts_only_completed_rides():
         ride("Gone", 400, 3600),  # not in the library
     ]
     assert workout_history(results, {"A": 3600}) == {"A": (2, 200)}
+
+
+def test_power_trace_downsamples_to_chunk_averages():
+    from trainer.recording.results import power_trace
+
+    trace = power_trace(make_records([100] * 60 + [300] * 60), points=4)
+    assert trace == [100, 100, 300, 300]
+
+
+def test_power_trace_short_ride_and_gaps():
+    from trainer.recording.results import power_trace
+
+    records = make_records([200, 200, 200])
+    records[1].power_w = None
+    assert power_trace(records, points=60) == [200, 0, 200]
+    assert power_trace(make_records([None] * 10)) == []
+    assert power_trace([]) == []
+
+
+def test_summarize_includes_power_trace():
+    result = summarize("Ride", 0.0, make_records([150] * 600))
+    assert result.power_trace == [150] * 60
