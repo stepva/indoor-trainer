@@ -9,10 +9,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QFile, QSize, Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMenu,
@@ -23,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import settings
 from ..recording.results import ResultsLog, RideResult
 from ..workout.library import match_workout
 from ..workout.model import Workout
@@ -30,6 +34,43 @@ from . import theme
 from .widgets import PowerSparkline, open_strava_upload
 
 log = logging.getLogger(__name__)
+
+# key -> (label, default descending?). Rides missing the value always sort last.
+SORTS: dict[str, tuple[str, bool]] = {
+    "date": ("Date", True),
+    "name": ("Workout name", False),
+    "duration": ("Duration", True),
+    "distance": ("Distance", True),
+    "avg_power": ("Avg power", True),
+    "avg_hr": ("Avg HR", True),
+    "best_1min": ("Best 1'", True),
+}
+
+_SORT_VALUE: dict[str, Callable[[RideResult], object]] = {
+    "date": lambda r: r.started_at_unix,
+    "name": lambda r: r.workout_name.lower(),
+    "duration": lambda r: r.duration_s,
+    "distance": lambda r: r.distance_m,
+    "avg_power": lambda r: r.avg_power_w,
+    "avg_hr": lambda r: r.avg_hr_bpm,
+    "best_1min": lambda r: r.best_1min_w,
+}
+
+
+def sort_rides(results: list[RideResult], key: str, reverse: bool = False) -> list[RideResult]:
+    """Sort for Past rides. `reverse` flips the key's natural direction; ties stay newest first."""
+    desc = SORTS[key][1] != reverse
+    value = _SORT_VALUE[key]
+    newest = sorted(results, key=lambda r: r.started_at_unix, reverse=True)
+    have = [r for r in newest if value(r) is not None]
+    missing = [r for r in newest if value(r) is None]
+    return sorted(have, key=value, reverse=desc) + missing
+
+
+def ride_matches(result: RideResult, text: str) -> bool:
+    """True if every search word appears in the workout name."""
+    name = result.workout_name.lower()
+    return all(t in name for t in text.lower().split())
 
 
 class _RideRow(QFrame):
@@ -190,6 +231,36 @@ class RidesView(QWidget):
         header.addStretch(1)
         root.addLayout(header)
 
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search rides by workout name")
+        self.search.setClearButtonEnabled(True)
+        self.search.setMinimumHeight(36)
+        self.search.textChanged.connect(lambda *_: self._apply_filter())
+        sort_key, sort_rev = settings.get_rides_sort()
+        if sort_key not in SORTS:
+            sort_key, sort_rev = "date", False
+        self._sort_reversed = sort_rev
+        self.sort_combo = QComboBox()
+        self.sort_combo.setFocusPolicy(Qt.NoFocus)
+        self.sort_combo.setMinimumHeight(36)
+        for k, (label, _) in SORTS.items():
+            self.sort_combo.addItem(f"Sort: {label}", k)
+        self.sort_combo.setCurrentIndex(list(SORTS).index(sort_key))
+        self.sort_combo.currentIndexChanged.connect(lambda *_: self._sort_changed(reset_dir=True))
+        self.sort_dir_btn = QPushButton()
+        self.sort_dir_btn.setFocusPolicy(Qt.NoFocus)
+        self.sort_dir_btn.setFixedSize(40, 36)
+        self.sort_dir_btn.setToolTip("Reverse the sort order")
+        self.sort_dir_btn.clicked.connect(lambda *_: self._sort_changed(reset_dir=False))
+        self._update_sort_dir_btn()
+        search_row = QHBoxLayout()
+        search_row.addWidget(self.search, 1)
+        search_row.addWidget(self.sort_combo)
+        search_row.addWidget(self.sort_dir_btn)
+        root.addLayout(search_row)
+        QShortcut(QKeySequence.Find, self, activated=self._focus_search)
+        QShortcut(QKeySequence(Qt.Key_Escape), self.search, activated=self.search.clear)
+
         self.list = QListWidget()
         self.list.setSpacing(6)
         self.list.setVerticalScrollMode(QListWidget.ScrollPerPixel)
@@ -203,17 +274,25 @@ class RidesView(QWidget):
         self.empty_label.setAlignment(Qt.AlignCenter)
         root.addWidget(self.empty_label, 1)
 
+        self.no_match_label = QLabel("No rides match your search")
+        self.no_match_label.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 14px;")
+        self.no_match_label.setAlignment(Qt.AlignCenter)
+        self.no_match_label.hide()
+        root.addWidget(self.no_match_label, 1)
+
+        self._rows: list[tuple[QListWidgetItem, RideResult]] = []
         self.refresh()
 
     def refresh(self) -> None:
         self.list.clear()
+        self._rows = []
         self._log.fill_missing_traces(self._rides_dir)
         results = self._log.load()
-        self.count_label.setText(f"{len(results)} ride{'s' if len(results) != 1 else ''}")
+        self._total = len(results)
         self.empty_label.setVisible(not results)
-        self.list.setVisible(bool(results))
+        self.search.setEnabled(bool(results))
         workouts = self._list_workouts() if self._list_workouts else []
-        for r in reversed(results):  # newest first
+        for r in sort_rides(results, self.sort_combo.currentData(), self._sort_reversed):
             it = QListWidgetItem(self.list)
             fit_path = self._rides_dir / r.fit_file if r.fit_file else None
             row = _RideRow(
@@ -227,6 +306,37 @@ class RidesView(QWidget):
             it.setSizeHint(QSize(0, 72))
             self.list.addItem(it)
             self.list.setItemWidget(it, row)
+            self._rows.append((it, r))
+        self._apply_filter()
+
+    def _apply_filter(self) -> None:
+        text = self.search.text()
+        shown = 0
+        for it, r in self._rows:
+            match = ride_matches(r, text)
+            it.setHidden(not match)
+            shown += match
+        total = self._total
+        plural = "s" if total != 1 else ""
+        self.count_label.setText(
+            f"{shown} of {total} ride{plural}" if shown != total else f"{total} ride{plural}"
+        )
+        self.list.setVisible(shown > 0)
+        self.no_match_label.setVisible(total > 0 and shown == 0)
+
+    def _sort_changed(self, *, reset_dir: bool) -> None:
+        self._sort_reversed = False if reset_dir else not self._sort_reversed
+        settings.set_rides_sort(self.sort_combo.currentData(), self._sort_reversed)
+        self._update_sort_dir_btn()
+        self.refresh()
+
+    def _update_sort_dir_btn(self) -> None:
+        desc = SORTS[self.sort_combo.currentData()][1] != self._sort_reversed
+        self.sort_dir_btn.setText("↓" if desc else "↑")
+
+    def _focus_search(self) -> None:
+        self.search.setFocus()
+        self.search.selectAll()
 
     def _delete(self, result: RideResult) -> None:
         if delete_ride(self, self._rides_dir, self._log, result):

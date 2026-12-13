@@ -46,6 +46,8 @@ _HR_ADDR_KEY = "hr_address"
 _HR_NAME_KEY = "hr_name"
 _LIBRARY_SORT_KEY = "library_sort"
 _LIBRARY_SORT_REV_KEY = "library_sort_reversed"
+_RIDES_SORT_KEY = "rides_sort"
+_RIDES_SORT_REV_KEY = "rides_sort_reversed"
 
 
 def _store() -> QSettings:
@@ -246,4 +248,17 @@ def set_library_sort(key: str, reverse: bool) -> None:
     s = _store()
     s.setValue(_LIBRARY_SORT_KEY, key)
     s.setValue(_LIBRARY_SORT_REV_KEY, bool(reverse))
+    s.sync()
+
+
+def get_rides_sort() -> tuple[str, bool]:
+    """Past rides sort as (key, reversed). Unknown keys fall back in the view."""
+    s = _store()
+    return s.value(_RIDES_SORT_KEY, "date", type=str), s.value(_RIDES_SORT_REV_KEY, False, type=bool)
+
+
+def set_rides_sort(key: str, reverse: bool) -> None:
+    s = _store()
+    s.setValue(_RIDES_SORT_KEY, key)
+    s.setValue(_RIDES_SORT_REV_KEY, bool(reverse))
     s.sync()
