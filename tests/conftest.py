@@ -3,22 +3,22 @@ from __future__ import annotations
 import os
 
 import pytest
-from PySide6.QtCore import QSettings
 
+from trainer import settings
 from trainer.workout.model import Step, Workout
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
 @pytest.fixture(autouse=True)
-def _isolated_qsettings(tmp_path_factory):
-    """Keep every test away from the user's real QSettings."""
-    root = tmp_path_factory.mktemp("qsettings")
-    for fmt in (QSettings.NativeFormat, QSettings.IniFormat):
-        QSettings.setPath(fmt, QSettings.UserScope, str(root))
-    QSettings.setDefaultFormat(QSettings.IniFormat)
-    yield
-    QSettings("indoor-trainer", "indoor-trainer").clear()
+def _isolated_settings(tmp_path, monkeypatch):
+    """Give every test its own settings file, never the user's real settings.
+
+    (QSettings.setPath doesn't redirect the macOS plist; an older version of this fixture
+    therefore cleared the user's real settings after every test.)
+    """
+    monkeypatch.setenv(settings.SETTINGS_DIR_ENV, str(tmp_path / "settings"))
+    assert settings._store().fileName().startswith(str(tmp_path)), settings._store().fileName()
 
 
 @pytest.fixture

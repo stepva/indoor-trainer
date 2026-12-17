@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import atexit
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QSettings
@@ -50,7 +53,27 @@ _RIDES_SORT_KEY = "rides_sort"
 _RIDES_SORT_REV_KEY = "rides_sort_reversed"
 
 
+# Points settings at `<dir>/indoor-trainer.ini` instead of the user's real ones.
+SETTINGS_DIR_ENV = "TRAINER_SETTINGS_DIR"
+_headless_dir: str | None = None
+
+
 def _store() -> QSettings:
+    """The user's settings, except for tests and headless runs, which get a throwaway file.
+
+    QSettings.setPath can't redirect the native store on macOS (a plist under
+    ~/Library/Preferences), so a test run once wiped the real saved trainer, HR sensor,
+    FTP and physics. Hence the explicit override, and offscreen runs never touch the real one.
+    """
+    global _headless_dir
+    override = os.environ.get(SETTINGS_DIR_ENV)
+    if not override and os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        if _headless_dir is None:
+            _headless_dir = tempfile.mkdtemp(prefix="indoor-trainer-settings-")
+            atexit.register(shutil.rmtree, _headless_dir, True)
+        override = _headless_dir
+    if override:
+        return QSettings(str(Path(override) / "indoor-trainer.ini"), QSettings.IniFormat)
     return QSettings("indoor-trainer", "indoor-trainer")
 
 

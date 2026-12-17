@@ -18,10 +18,15 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
 - The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
   and Settings shows it.
 - Tests: `uv run pytest` (`tests/`, pure logic and file round-trips; no Qt screens or BLE). `conftest.py`
-  isolates `QSettings`; `tests/helpers.py` has `make_records`. Lint with `uv run ruff check .` and
+  gives each test its own settings file via `TRAINER_SETTINGS_DIR`; `tests/helpers.py` has `make_records`. Lint with `uv run ruff check .` and
   `uv run ruff format .` (config in `pyproject.toml`). For UI changes also run a headless smoke test, constructing what you touched:
-  `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. If it touches `QSettings`, redirect them to a temp
-  dir first so the user's real settings aren't modified.
+  `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. Offscreen runs automatically get a throwaway settings
+  file (`settings._store`), so they can't change the user's real settings.
+- **Never touch the user's real settings from tests or scripts.** On macOS they live in a native plist
+  (`~/Library/Preferences/com.indoor-trainer.indoor-trainer.plist`) that `QSettings.setPath` /
+  `setDefaultFormat` do *not* redirect; the old conftest relied on that and wiped the saved trainer, HR
+  sensor, FTP and physics on every `pytest` run. Always go through `settings._store()`, and set
+  `TRAINER_SETTINGS_DIR=<dir>` to point it at `<dir>/indoor-trainer.ini`.
 - BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
 - Logs go to the terminal and a rotating `trainer.log` in the per-user log folder (`settings.log_dir()`:
   `~/Library/Logs/Indoor Trainer/` on macOS, `%LOCALAPPDATA%\Indoor Trainer\Logs` on Windows), revealable
@@ -171,7 +176,8 @@ Behaviours worth preserving:
 
 ## Settings & rides folder
 
-- `QSettings("indoor-trainer", "indoor-trainer")`. Add new settings as a getter/setter with a default in
+- `QSettings("indoor-trainer", "indoor-trainer")` via `settings._store()` (the only place that may construct
+  it; it honours `TRAINER_SETTINGS_DIR` and the offscreen guard above). Add new settings as a getter/setter with a default in
   `settings.py` and expose them in `ui/settings_view.py`.
 - The rides folder defaults to `<project>/rides` (gitignored) and can be changed on the Settings screen.
   `MainWindow._change_rides_dir` switches it live by updating `ride_view.rides_dir`,
