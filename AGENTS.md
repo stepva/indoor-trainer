@@ -70,7 +70,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `ui/summary_view.py` | Post-ride summary: stats (NP, IF, TSS, work, ...), `SummaryCard` that also renders the share PNG |
 | `ui/rides_view.py` | Past rides list from `results.json`, reveal-in-Finder, open summary |
 | `ui/settings_view.py` | Settings screen |
-| `ui/widgets.py` | `MetricTile`/`StepperTile`, `WorkoutBar` (profile + progress cursor), `build_profile_segments`, `play_system_sound` |
+| `ui/widgets.py` | `MetricTile`/`StepperTile`, `WorkoutBar` (profile + progress cursor; `hover_info=True` adds per-step hover tooltips, used on the ride screen), `build_profile_segments`, `play_system_sound` |
 | `ui/theme.py` | Palette, Coggan 7-zone colours, global stylesheet (QSS) |
 
 Screens are wired by plain callbacks passed to constructors (`on_back`, `on_start`, `on_summary`, ...), not

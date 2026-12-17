@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,8 +10,10 @@ from pathlib import Path
 from PySide6.QtCore import (
     Property,
     QEasingCurve,
+    QPoint,
     QPointF,
     QPropertyAnimation,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -20,19 +23,22 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QCursor,
     QDesktopServices,
     QFont,
     QFontMetrics,
     QLinearGradient,
+    QMouseEvent,
     QPainter,
     QPainterPath,
     QPaintEvent,
     QPen,
     QResizeEvent,
 )
-from PySide6.QtWidgets import QAbstractButton, QPushButton, QSizePolicy, QWidget
+from PySide6.QtWidgets import QAbstractButton, QPushButton, QSizePolicy, QToolTip, QWidget
 
 from .. import settings
+from ..workout.runner import BIAS_MIN_TARGET_W
 from . import theme
 
 # ---------------------------------------------------------------------------
@@ -375,8 +381,25 @@ def build_profile_segments(workout, ftp: int | None) -> tuple[list[ProfileSeg], 
 _Seg = ProfileSeg  # back-compat alias
 
 
+def _fmt_clock(secs: float) -> str:
+    s = max(0, int(round(secs)))
+    if s >= 3600:
+        return f"{s // 3600}:{(s % 3600) // 60:02d}:{s % 60:02d}"
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def _fmt_pct(pct: float) -> str:
+    return f"{round(pct, 1):g}"
+
+
 class WorkoutBar(QWidget):
-    def __init__(self) -> None:
+    """Zone-coloured workout profile with an optional progress cursor.
+
+    With ``hover_info`` the bar highlights the step under the mouse and shows a
+    tooltip with its label, targets, duration and (during a ride) when it runs.
+    """
+
+    def __init__(self, *, hover_info: bool = False) -> None:
         super().__init__()
         self.setMinimumHeight(96)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -387,27 +410,145 @@ class WorkoutBar(QWidget):
         self._current_step: int = -1
         self._show_cursor: bool = False
         self._ftp: int | None = None
+        self._workout = None
+        self._step_spans: list[tuple[int, int]] = []  # (start_s, end_s) per workout step
+        self._bias_w: int = 0
+        self._hover_info = hover_info
+        self._hover_step: int = -1
+        self.setMouseTracking(hover_info)
 
     def set_workout(self, workout, ftp: int | None = None) -> None:
         self._ftp = ftp or settings.get_ftp()
         self._segments, self._total_s, peak = build_profile_segments(workout, self._ftp)
         self._max_w = max(peak, 1)
+        self._workout = workout
+        self._step_spans = []
+        t = 0
+        for step in workout.steps:
+            self._step_spans.append((t, t + step.duration_s))
+            t += step.duration_s
+        self._hover_step = -1
         self._progress_s = 0.0
         self._current_step = -1
         self._show_cursor = False
         self.update()
+
+    def set_bias(self, bias_w: int) -> None:
+        """Ride-wide ERG bias, shown next to the planned targets in the hover tooltip."""
+        self._bias_w = bias_w
+        self._refresh_tooltip()
 
     def set_progress(self, elapsed_s: float, current_step_idx: int) -> None:
         self._progress_s = max(0.0, min(float(elapsed_s), float(self._total_s)))
         self._current_step = current_step_idx
         self._show_cursor = True
         self.update()
+        self._refresh_tooltip()  # keeps "starts in" / "left" ticking while hovered
 
     def clear_progress(self) -> None:
         self._show_cursor = False
         self._current_step = -1
         self._progress_s = 0.0
         self.update()
+
+    # -- hover ------------------------------------------------------------
+
+    def _inner_rect(self) -> QRect:
+        """Plot area for the step bars (inside the card, above the time labels)."""
+        return self.rect().adjusted(2, 2, -2, -2).adjusted(8, 10, -8, -22)
+
+    def _step_at(self, x: float) -> int:
+        """Workout step index under widget x, or -1."""
+        inner = self._inner_rect()
+        if not self._step_spans or self._total_s <= 0 or inner.width() <= 0:
+            return -1
+        if not inner.left() <= x <= inner.left() + inner.width():
+            return -1
+        t = (x - inner.left()) / inner.width() * self._total_s
+        for i, (_, end) in enumerate(self._step_spans):
+            if t < end:
+                return i
+        return len(self._step_spans) - 1
+
+    def mouseMoveEvent(self, ev: QMouseEvent) -> None:
+        if self._hover_info:
+            idx = self._step_at(ev.position().x())
+            if idx != self._hover_step:
+                self._hover_step = idx
+                self.update()
+            self._show_tooltip(ev.globalPosition().toPoint())
+        super().mouseMoveEvent(ev)
+
+    def leaveEvent(self, ev) -> None:
+        if self._hover_step != -1:
+            self._hover_step = -1
+            self.update()
+            QToolTip.hideText()
+        super().leaveEvent(ev)
+
+    def _refresh_tooltip(self) -> None:
+        if self._hover_step >= 0 and self.underMouse():
+            self._show_tooltip(QCursor.pos())
+
+    def _show_tooltip(self, global_pos: QPoint) -> None:
+        if self._hover_step < 0:
+            QToolTip.hideText()
+            return
+        # Same text → Qt leaves the tip where it is, so it doesn't chase the cursor.
+        QToolTip.showText(global_pos, self.step_tooltip(self._hover_step), self)
+
+    def step_tooltip(self, idx: int) -> str:
+        """Rich-text summary of workout step `idx` for the hover tooltip."""
+        step = self._workout.steps[idx]
+        start, end = self._step_spans[idx]
+        ftp = self._ftp or settings.get_ftp()
+        muted = theme.TEXT_MUTED
+        dim = theme.TEXT_DIM
+
+        def zone(watts: int) -> str:
+            i = theme.zone_index_for_watts(watts, ftp)
+            if i is None:
+                return ""
+            return f"<span style='color:{theme.ZONE_COLORS[i][0]}'>●</span> Z{i + 1}"
+
+        title = html.escape(step.label or step.kind.capitalize())
+        lines = [
+            f"<b>{title}</b>&nbsp;&nbsp;<span style='color:{muted}'>"
+            f"Step {idx + 1}/{len(self._workout.steps)}</span>"
+        ]
+        if step.kind == "steady":
+            w = step.watts_at(0, ftp)
+            zi = theme.zone_index_for_watts(w, ftp)
+            zone_name = f" {theme.ZONE_NAMES[zi]}" if zi is not None else ""
+            lines.append(f"<b>{w} W</b> · {_fmt_pct(step.pct_at(0))}% FTP · {zone(w)}{zone_name}")
+            targets = [w]
+        elif step.kind == "ramp":
+            a, b = step.watts_at(0, ftp), step.watts_at(step.duration_s, ftp)
+            pa, pb = step.pct_at(0), step.pct_at(step.duration_s)
+            zones = zone(a) if zone(a) == zone(b) else f"{zone(a)} → {zone(b)}"
+            lines.append(f"<b>{a} → {b} W</b> · {_fmt_pct(pa)} → {_fmt_pct(pb)}% FTP · {zones}")
+            targets = [a, b]
+        else:
+            lines.append("Free ride · no ERG target")
+            targets = []
+        if targets and self._bias_w:
+            biased = " → ".join(str(max(BIAS_MIN_TARGET_W, w + self._bias_w)) for w in targets)
+            lines.append(f"<span style='color:{dim}'>{biased} W with {self._bias_w:+d} W bias</span>")
+        lines.append(
+            f"{_fmt_clock(step.duration_s)}&nbsp;&nbsp;<span style='color:{muted}'>"
+            f"{_fmt_clock(start)} – {_fmt_clock(end)}</span>"
+        )
+        if self._show_cursor:
+            if idx == self._current_step:
+                status = f"<span style='color:{theme.PRIMARY}'>Now · {_fmt_clock(end - self._progress_s)} left</span>"
+            elif idx < self._current_step:
+                status = f"<span style='color:{muted}'>Done</span>"
+            else:
+                status = f"<span style='color:{dim}'>Starts in {_fmt_clock(start - self._progress_s)}</span>"
+            lines.append(status)
+        return "<qt><div style='white-space:pre'>" + "<br>".join(lines) + "</div></qt>"
+
+    # -- paint ------------------------------------------------------------
 
     def paintEvent(self, ev: QPaintEvent) -> None:
         p = QPainter(self)
@@ -423,7 +564,7 @@ class WorkoutBar(QWidget):
             p.drawText(rect, Qt.AlignCenter, "No steps yet")
             return
 
-        inner = rect.adjusted(8, 10, -8, -22)
+        inner = self._inner_rect()
         baseline_y = inner.bottom()
         full_w = inner.width()
 
@@ -433,6 +574,14 @@ class WorkoutBar(QWidget):
         for frac in (0.25, 0.5, 0.75):
             y = baseline_y - inner.height() * frac
             p.drawLine(QPointF(inner.left(), y), QPointF(inner.right(), y))
+
+        if 0 <= self._hover_step < len(self._step_spans):
+            start, end = self._step_spans[self._hover_step]
+            x0 = inner.left() + full_w * (start / self._total_s)
+            x1 = inner.left() + full_w * (end / self._total_s)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 26))
+            p.drawRoundedRect(QRectF(x0, inner.top(), max(1.0, x1 - x0 - 1.0), inner.height()), 3, 3)
 
         for seg in self._segments:
             x0 = inner.left() + full_w * (seg.start / self._total_s)

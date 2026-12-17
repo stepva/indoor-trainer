@@ -44,19 +44,36 @@ ZONE_COLORS = [
 ]
 
 
-def zone_color_for_watts(watts: int | None, ftp: int | None) -> QColor:
-    """Pick a zone color from watts. Falls back to absolute thresholds if no FTP."""
+ZONE_NAMES = [
+    "Active recovery",
+    "Endurance",
+    "Tempo",
+    "Threshold",
+    "VO2 max",
+    "Anaerobic",
+    "Neuromuscular",
+]
+
+
+def zone_index_for_watts(watts: int | None, ftp: int | None) -> int | None:
+    """0-based Coggan zone for watts (None for no target). Falls back to absolute thresholds if no FTP."""
     if watts is None or watts <= 0:
-        return QColor(BORDER)
+        return None
     if ftp and ftp > 0:
         pct = (watts / ftp) * 100.0
     else:
         # Reasonable absolute fallback (assumes ~200 W FTP).
         pct = (watts / 200.0) * 100.0
-    for hex_color, ceiling_pct in ZONE_COLORS:
+    for i, (_, ceiling_pct) in enumerate(ZONE_COLORS):
         if pct < ceiling_pct:
-            return QColor(hex_color)
-    return QColor(ZONE_COLORS[-1][0])
+            return i
+    return len(ZONE_COLORS) - 1
+
+
+def zone_color_for_watts(watts: int | None, ftp: int | None) -> QColor:
+    """Pick a zone color from watts. Falls back to absolute thresholds if no FTP."""
+    i = zone_index_for_watts(watts, ftp)
+    return QColor(BORDER) if i is None else QColor(ZONE_COLORS[i][0])
 
 
 # Drop-down menus. Also applied directly to each QMenu, because a parent row's

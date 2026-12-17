@@ -266,7 +266,7 @@ class RideView(QWidget):
         root.addWidget(self.metrics_stack, 1)
 
         # Workout profile bar (THE progress visualization)
-        self.workout_bar = WorkoutBar()
+        self.workout_bar = WorkoutBar(hover_info=True)
         root.addWidget(self.workout_bar)
 
         # Step caption
@@ -339,6 +339,7 @@ class RideView(QWidget):
         if not self.runner:
             return
         bias = self.runner.set_bias(self.runner.bias_w + delta_w)
+        self.workout_bar.set_bias(bias)
         self.t_power.set_unit("watts" if bias == 0 else f"watts · bias {bias:+d} W")
         if bias == 0:
             self.status.setText("Bias cleared · targets back to plan.")
@@ -358,6 +359,7 @@ class RideView(QWidget):
         self.t_power.set_unit("watts")  # fresh runner → bias back to 0
         self._ride_ftp = None
         self.workout_bar.set_workout(w)
+        self.workout_bar.set_bias(0)
         self._autosave_path = None
         self._finish_done = False
         self._apply_hr_visibility()
