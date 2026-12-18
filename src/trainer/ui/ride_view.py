@@ -51,6 +51,7 @@ from ..workout.model import Workout
 from ..workout.runner import BIAS_LIMIT_W, State, WorkoutRunner
 from . import theme
 from .summary_view import FinishedRide, compute_stats
+from .trend import Trend
 from .widgets import MetricTile, StepperTile, WorkoutBar, play_system_sound
 
 log = logging.getLogger(__name__)
@@ -247,6 +248,12 @@ class RideView(QWidget):
         self.t_cadence = MetricTile("Cadence", "rpm", theme.ACCENT_CADENCE)
         self.t_block = MetricTile("Block left", "m:ss", theme.ACCENT_TARGET, max_chars=5)
         self.t_elapsed = MetricTile("Elapsed", "h:mm:ss", theme.ACCENT_TIME, max_chars=5)
+        self._power_trend = Trend(smooth_s=3, min_half_range=40)
+        self._cadence_trend = Trend(min_half_range=15)
+        self._hr_trend = Trend(min_half_range=10)
+        self.t_power.set_trend(self._power_trend)
+        self.t_cadence.set_trend(self._cadence_trend)
+        self.t_hr.set_trend(self._hr_trend)
         for t in (self.t_power, self.t_hr, self.t_cadence, self.t_block, self.t_elapsed):
             t.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
             tiles_row.addWidget(t, 1)
@@ -379,6 +386,13 @@ class RideView(QWidget):
             t.set_value("—")
         self.t_block.set_value("—")
         self.t_elapsed.set_value("0:00")
+        for trend, tile in (
+            (self._power_trend, self.t_power),
+            (self._cadence_trend, self.t_cadence),
+            (self._hr_trend, self.t_hr),
+        ):
+            trend.clear()
+            tile.update()
 
     def _refresh_buttons(self) -> None:
         connected = self.ftms.connected
@@ -846,6 +860,7 @@ class RideView(QWidget):
                 result = self.runner.tick()
                 self.recorder.current_step_idx = self.runner.step_idx
                 self.recorder.tick(1.0)
+                self._push_trends()
                 self._maybe_autosave()
                 step_changed |= result.step_changed
                 if result.finished:
@@ -864,6 +879,19 @@ class RideView(QWidget):
         if self.runner.state == State.FINISHED:
             self._timer.stop()
             self._finish()  # idempotent — saves the ride if nothing else has
+
+    def _push_trends(self) -> None:
+        r = self.recorder
+        step = self.runner.current_step if self.runner else None
+        power_target = (
+            self.runner.biased_watts(step, self.runner.step_elapsed_s) if step and step.is_erg() else None
+        )
+        self._power_trend.push(r.last_power, power_target)
+        # Workouts have no per-step cadence yet; when they do it should replace this.
+        self._cadence_trend.push(r.last_cadence, settings.get_preferred_cadence())
+        self._hr_trend.push(r.last_hr)
+        for t in (self.t_power, self.t_cadence, self.t_hr):
+            t.update()
 
     def _update_displays(self) -> None:
         r = self.recorder

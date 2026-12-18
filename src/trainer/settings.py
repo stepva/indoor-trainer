@@ -33,10 +33,12 @@ LOG_FILE_NAME = "trainer.log"
 
 DEFAULT_FTP_W = 200
 DEFAULT_COUNTDOWN_S = 15
+DEFAULT_CADENCE_RPM = 90
 
 _RIDES_DIR_KEY = "rides_dir"
 _WORKOUTS_DIR_KEY = "workouts_dir"
 _FTP_KEY = "ftp_w"
+_CADENCE_KEY = "preferred_cadence_rpm"
 _SHOW_HR_KEY = "show_hr"
 _TRAINER_ADDR_KEY = "trainer_address"
 _TRAINER_NAME_KEY = "trainer_name"
@@ -118,6 +120,17 @@ def set_ftp(watts: int) -> None:
     s.sync()
 
 
+def get_preferred_cadence() -> int:
+    value = _store().value(_CADENCE_KEY, DEFAULT_CADENCE_RPM, type=int)
+    return value if value > 0 else DEFAULT_CADENCE_RPM
+
+
+def set_preferred_cadence(rpm: int) -> None:
+    s = _store()
+    s.setValue(_CADENCE_KEY, int(rpm))
+    s.sync()
+
+
 def get_trainer() -> tuple[str, str] | None:
     """The remembered trainer as (address, name), or None."""
     s = _store()
@@ -170,6 +183,9 @@ def reset_all() -> None:
         _AUTO_CONNECT_KEY,
         _LIBRARY_SORT_KEY,
         _LIBRARY_SORT_REV_KEY,
+        _RIDES_SORT_KEY,
+        _RIDES_SORT_REV_KEY,
+        _CADENCE_KEY,
     ):
         s.remove(key)
     s.sync()

@@ -152,6 +152,18 @@ class SettingsView(QWidget):
             "Used for zone colours, IF and TSS. FTP-test workouts offer to update it.",
             self.ftp_spin,
         )
+        self.cadence_spin = QSpinBox()
+        self.cadence_spin.setRange(50, 130)
+        self.cadence_spin.setSuffix(" rpm")
+        self.cadence_spin.setMinimumHeight(34)
+        self.cadence_spin.setMinimumWidth(110)
+        self.cadence_spin.setValue(settings.get_preferred_cadence())
+        self.cadence_spin.valueChanged.connect(settings.set_preferred_cadence)
+        training.add_row(
+            "Preferred cadence",
+            "Shown as the target line on the ride screen's cadence graph.",
+            self.cadence_spin,
+        )
         self.countdown_spin = QSpinBox()
         self.countdown_spin.setRange(0, 60)
         self.countdown_spin.setSuffix(" s")
@@ -356,6 +368,9 @@ class SettingsView(QWidget):
         self.ftp_spin.blockSignals(True)
         self.ftp_spin.setValue(settings.DEFAULT_FTP_W)
         self.ftp_spin.blockSignals(False)
+        self.cadence_spin.blockSignals(True)
+        self.cadence_spin.setValue(settings.DEFAULT_CADENCE_RPM)
+        self.cadence_spin.blockSignals(False)
         self.auto_connect_check.blockSignals(True)
         self.auto_connect_check.setChecked(False)
         self.auto_connect_check.blockSignals(False)

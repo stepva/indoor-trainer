@@ -75,7 +75,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `ui/summary_view.py` | Post-ride summary: stats (NP, IF, TSS, work, ...), `SummaryCard` that also renders the share PNG |
 | `ui/rides_view.py` | Past rides list from `results.json`, reveal-in-Finder, open summary |
 | `ui/settings_view.py` | Settings screen |
-| `ui/widgets.py` | `MetricTile`/`StepperTile`, `WorkoutBar` (profile + progress cursor; `hover_info=True` adds per-step hover tooltips, used on the ride screen), `build_profile_segments`, `play_system_sound` |
+| `ui/widgets.py` | `MetricTile` (optional background `Trend` graph via `set_trend`)/`StepperTile`, `WorkoutBar` (profile + progress cursor; `hover_info=True` adds per-step hover tooltips, used on the ride screen), `build_profile_segments`, `play_system_sound` |
 | `ui/theme.py` | Palette, Coggan 7-zone colours, global stylesheet (QSS) |
 
 Screens are wired by plain callbacks passed to constructors (`on_back`, `on_start`, `on_summary`, ...), not
@@ -133,6 +133,10 @@ Behaviours worth preserving:
 - **Wall-clock ticks:** `_tick` runs `TickClock.due()` ticks, catching up late/throttled timer fires;
   a stall over `MAX_CATCH_UP_S` (likely sleep) pauses the ride instead of inventing data.
 - Trainer target is clamped to the trainer's supported power range read at connect time.
+- **Tile trends:** Power, Cadence and HR tiles draw a faint 60 s graph (`ui/trend.Trend`, fed once per
+  ride second in `RideView._push_trends`) behind the number, with a dashed target line: the biased ERG target
+  for power, `settings.get_preferred_cadence()` for cadence, none for HR. Workouts will likely gain an
+  optional per-step target cadence; when they do it must take priority over the preferred cadence here.
 
 ## Recording & data
 

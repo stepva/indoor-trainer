@@ -40,6 +40,7 @@ from PySide6.QtWidgets import QAbstractButton, QPushButton, QSizePolicy, QToolTi
 from .. import settings
 from ..workout.runner import BIAS_MIN_TARGET_W
 from . import theme
+from .trend import Trend
 
 # ---------------------------------------------------------------------------
 # Toggle switch — macOS-style replacement for QCheckBox. Same API
@@ -145,6 +146,7 @@ class MetricTile(QWidget):
         self._accent = accent
         self._value = "—"
         self._max_chars = max_chars
+        self._trend: Trend | None = None
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.setMinimumSize(180, 240)
         self.setAttribute(Qt.WA_StyledBackground, False)
@@ -222,7 +224,73 @@ class MetricTile(QWidget):
         p.drawText(unit_rect, Qt.AlignLeft | Qt.AlignVCenter, self._unit)
 
         # Value — auto-fit to fill value_rect
+        self._paint_trend(
+            p, QRectF(inner.left(), inner.top() + inner.height() * 0.55, inner.width(), inner.height() * 0.45)
+        )
         self._paint_autofit_value(p, value_rect)
+
+    def set_trend(self, trend: Trend | None) -> None:
+        """Faint background graph of recent values; repaint with update() after pushing samples."""
+        self._trend = trend
+        self.update()
+
+    def _paint_trend(self, p: QPainter, r: QRectF) -> None:
+        trend = self._trend
+        rng = trend.y_range() if trend is not None else None
+        if rng is None:
+            return
+        lo, hi = rng
+        n = trend.window
+        step = r.width() / max(n - 1, 1)
+        x0 = r.right() - (len(trend.values) - 1) * step  # newest sample at the right edge
+
+        def runs(seq) -> list[list[QPointF]]:
+            out: list[list[QPointF]] = [[]]
+            for i, v in enumerate(seq):
+                if v is None:
+                    if out[-1]:
+                        out.append([])
+                    continue
+                y = r.bottom() - r.height() * (v - lo) / (hi - lo)
+                out[-1].append(QPointF(x0 + i * step, y))
+            return [pts for pts in out if pts]
+
+        color = QColor(self._accent)
+        for pts in runs(trend.values):
+            line = QPainterPath(pts[0])
+            for pt in pts[1:]:
+                line.lineTo(pt)
+            fill = QPainterPath(line)
+            fill.lineTo(pts[-1].x(), r.bottom())
+            fill.lineTo(pts[0].x(), r.bottom())
+            fill.closeSubpath()
+            grad = QLinearGradient(0, r.top(), 0, r.bottom())
+            faint = QColor(color)
+            faint.setAlpha(40)
+            grad.setColorAt(0, faint)
+            faint.setAlpha(0)
+            grad.setColorAt(1, faint)
+            p.fillPath(fill, QBrush(grad))
+            stroke = QColor(color)
+            stroke.setAlpha(110)
+            p.setPen(QPen(stroke, 1.5))
+            if len(pts) == 1:
+                p.drawPoint(pts[0])
+            else:
+                p.drawPath(line)
+
+        target_color = QColor(theme.TEXT_MUTED)
+        target_color.setAlpha(140)
+        pen = QPen(target_color, 1)
+        pen.setStyle(Qt.DashLine)
+        p.setPen(pen)
+        for pts in runs(trend.targets):
+            if len(pts) == 1:
+                continue
+            line = QPainterPath(pts[0])
+            for pt in pts[1:]:
+                line.lineTo(pt)
+            p.drawPath(line)
 
     def _paint_autofit_value(self, p: QPainter, rect: QRectF) -> None:
         text = self._value if self._value else "—"
