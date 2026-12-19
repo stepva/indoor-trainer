@@ -7,44 +7,19 @@ import logging
 import sys
 
 import qasync
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap, QPolygonF
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
 from . import settings
+from .icon import make_icon
 from .ui import theme
 from .ui.main_window import MainWindow
 
 APP_NAME = "Indoor Trainer"
 
 
-def _make_icon() -> QIcon:
-    size = 512
-    pix = QPixmap(size, size)
-    pix.fill(Qt.transparent)
-    p = QPainter(pix)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor("#1f2937"))
-    p.drawRoundedRect(QRectF(32, 32, size - 64, size - 64), 100, 100)
-    # Lightning bolt
-    bolt = QPolygonF(
-        [
-            QPointF(290, 80),
-            QPointF(150, 290),
-            QPointF(240, 290),
-            QPointF(210, 435),
-            QPointF(365, 215),
-            QPointF(270, 215),
-        ]
-    )
-    p.setBrush(QColor("#f59e0b"))
-    p.drawPolygon(bolt)
-    p.end()
-    return QIcon(pix)
-
-
 def main() -> None:
+    settings.migrate_legacy_dirs()
     workouts_dir = settings.get_workouts_dir()
     rides_dir = settings.get_rides_dir()
 
@@ -71,7 +46,7 @@ def main() -> None:
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
-    app.setWindowIcon(_make_icon())
+    app.setWindowIcon(make_icon())
     app.setStyle("Fusion")
 
     f = QFont()

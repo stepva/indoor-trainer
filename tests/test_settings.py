@@ -30,3 +30,51 @@ def test_offscreen_runs_get_a_throwaway_store(monkeypatch):
     path = settings._store().fileName()
     assert "indoor-trainer-settings-" in path
     assert "Library/Preferences" not in path
+
+
+def test_data_folders_default_to_documents():
+    docs = Path.home() / "Documents" / "Indoor Trainer"
+    assert settings.get_rides_dir() == docs / "Rides"
+    assert settings.get_workouts_dir() == docs / "Workouts"
+
+
+def test_legacy_folders_with_files_are_kept(tmp_path):
+    rides, workouts = tmp_path / "rides", tmp_path / "workouts"
+    rides.mkdir()
+    (rides / "20261201-120000__ride.fit").write_bytes(b"x")
+    workouts.mkdir()
+    (workouts / ".DS_Store").write_bytes(b"x")  # hidden files don't count as data
+    settings.migrate_legacy_dirs(rides, workouts)
+    assert settings.get_rides_dir() == rides
+    assert settings.get_workouts_dir() == settings.DEFAULT_WORKOUTS_DIR
+
+
+def test_legacy_migration_leaves_a_chosen_folder_alone(tmp_path):
+    rides = tmp_path / "rides"
+    rides.mkdir()
+    (rides / "results.json").write_text("[]")
+    chosen = tmp_path / "elsewhere"
+    settings.set_rides_dir(chosen)
+    settings.migrate_legacy_dirs(rides, tmp_path / "missing")
+    assert settings.get_rides_dir() == chosen
+
+
+def test_legacy_migration_runs_once_so_reset_sticks(tmp_path):
+    rides = tmp_path / "rides"
+    rides.mkdir()
+    (rides / "results.json").write_text("[]")
+    settings.migrate_legacy_dirs(rides, tmp_path / "missing")
+    assert settings.get_rides_dir() == rides
+    settings.set_rides_dir(None)
+    settings.reset_all()
+    settings.migrate_legacy_dirs(rides, tmp_path / "missing")
+    assert settings.get_rides_dir() == settings.DEFAULT_RIDES_DIR
+
+
+def test_packaged_builds_skip_legacy_migration(tmp_path, monkeypatch):
+    rides = tmp_path / "rides"
+    rides.mkdir()
+    (rides / "results.json").write_text("[]")
+    monkeypatch.setattr(settings.sys, "frozen", True, raising=False)
+    settings.migrate_legacy_dirs(rides, tmp_path / "missing")
+    assert settings.get_rides_dir() == settings.DEFAULT_RIDES_DIR

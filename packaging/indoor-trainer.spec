@@ -5,6 +5,10 @@ from pathlib import Path
 
 ROOT = Path(SPECPATH).parent
 NAME = "Indoor Trainer"
+# Written by trainer-build before PyInstaller runs; skipped if you run the spec directly.
+ICON_DIR = ROOT / "build" / "icon"
+ICNS = ICON_DIR / f"{NAME}.icns"
+ICO = ICON_DIR / f"{NAME}.ico"
 
 a = Analysis(
     [str(ROOT / "packaging" / "launch.py")],
@@ -19,6 +23,7 @@ exe = EXE(
     exclude_binaries=True,
     name=NAME,
     console=False,
+    icon=str(ICO) if sys.platform == "win32" and ICO.exists() else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name=NAME)
 
@@ -27,6 +32,7 @@ if sys.platform == "darwin":
         coll,
         name=f"{NAME}.app",
         bundle_identifier="com.indoor-trainer.app",
+        icon=str(ICNS) if ICNS.exists() else None,
         info_plist={
             # Without this macOS kills the app the moment it touches Bluetooth.
             "NSBluetoothAlwaysUsageDescription": (

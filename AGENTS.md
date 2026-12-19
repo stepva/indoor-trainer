@@ -54,7 +54,8 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 
 | Path | Role |
 |---|---|
-| `app.py` | Entry point: logging, `QApplication`, Fusion style + QSS theme, qasync loop, code-drawn app icon, opens `MainWindow` |
+| `app.py` | Entry point: legacy folder migration, logging, `QApplication`, Fusion style + QSS theme, qasync loop, opens `MainWindow` |
+| `icon.py` | Code-drawn app icon: window icon, plus `.icns`/`.ico` written by `trainer-build` into `build/icon/` for the spec |
 | `settings.py` | `QSettings` getters/setters with defaults (rides/workouts folders, FTP) |
 | `keep_awake.py` | Prevents system/display sleep during a ride (`caffeinate -w <pid>` on macOS, `SetThreadExecutionState` on Windows) |
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
@@ -90,7 +91,7 @@ signals between screens. `MainWindow` is the only place that knows about more th
   ride's FTP snapshot at start. Bias, the 30 W floor and trainer clamping apply to the resulting watts.
 - Files carry `"format": 2` (`model.FORMAT_VERSION`). `Workout.from_dict` raises on anything else and
   `WorkoutLibrary.list` skips such files with a logged warning; old absolute-watts files are not migrated.
-- Storage: `<workouts folder>/<slug>.json` (default `<project>/workouts`, configurable in Settings;
+- Storage: `<workouts folder>/<slug>.json` (default `~/Documents/Indoor Trainer/Workouts`, configurable in Settings;
   `MainWindow._change_workouts_dir` repoints the shared `WorkoutLibrary.root`). Renaming in the builder deletes the old file (`save(old_name=...)`).
   `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library).
 - Examples: `workout-examples/*.json` (tracked) are never copied automatically. The library's "Workout
@@ -183,7 +184,11 @@ Behaviours worth preserving:
 - `QSettings("indoor-trainer", "indoor-trainer")` via `settings._store()` (the only place that may construct
   it; it honours `TRAINER_SETTINGS_DIR` and the offscreen guard above). Add new settings as a getter/setter with a default in
   `settings.py` and expose them in `ui/settings_view.py`.
-- The rides folder defaults to `<project>/rides` (gitignored) and can be changed on the Settings screen.
+- The rides and workouts folders default to `~/Documents/Indoor Trainer/{Rides,Workouts}` (a packaged app's
+  bundle is read-only and replaced on update) and can be changed on the Settings screen.
+  `settings.migrate_legacy_dirs()` (run once at startup, source checkouts only, guarded by a key that
+  `reset_all` keeps) pins the old `<project>/rides` / `<project>/workouts` when they hold files and no folder
+  was chosen, so existing data doesn't vanish. Nothing is moved.
   `MainWindow._change_rides_dir` switches it live by updating `ride_view.rides_dir`,
   `rides_view._rides_dir`, and `results_log.path`, then re-runs autosave recovery and FIT backfill. Existing
   rides aren't moved. Update that method if another component starts caching the folder.
@@ -198,6 +203,6 @@ Behaviours worth preserving:
 ## Known limitations
 
 - The Dock tooltip shows "Python" when launched via `uv run trainer` (name comes from the launching bundle);
-  only the Dock icon is customised. A fix needs a packaged `.app` (py2app/briefcase).
+  only the Dock icon is customised. The packaged `.app` from `trainer-build` shows the right name and icon.
 - Air density and drivetrain loss in `physics.py` aren't user-configurable (only mass, CdA, Crr are).
 - Changing the rides folder during an active ride sends that ride's files to the new folder.

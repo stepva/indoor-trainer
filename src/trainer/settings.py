@@ -1,4 +1,4 @@
-"""Persistent user settings (QSettings) with project-relative defaults."""
+"""Persistent user settings (QSettings) with per-user defaults."""
 
 from __future__ import annotations
 
@@ -14,8 +14,14 @@ from PySide6.QtCore import QSettings
 from . import physics
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_RIDES_DIR = PROJECT_ROOT / "rides"
-DEFAULT_WORKOUTS_DIR = PROJECT_ROOT / "workouts"
+# In ~/Documents so a packaged app (whose bundle is read-only and replaced on update)
+# keeps rides and workouts somewhere users can find and back up.
+DATA_DIR = Path.home() / "Documents" / "Indoor Trainer"
+DEFAULT_RIDES_DIR = DATA_DIR / "Rides"
+DEFAULT_WORKOUTS_DIR = DATA_DIR / "Workouts"
+# Where source checkouts kept data before the defaults moved to ~/Documents.
+LEGACY_RIDES_DIR = PROJECT_ROOT / "rides"
+LEGACY_WORKOUTS_DIR = PROJECT_ROOT / "workouts"
 
 
 def log_dir() -> Path:
@@ -53,6 +59,8 @@ _LIBRARY_SORT_KEY = "library_sort"
 _LIBRARY_SORT_REV_KEY = "library_sort_reversed"
 _RIDES_SORT_KEY = "rides_sort"
 _RIDES_SORT_REV_KEY = "rides_sort_reversed"
+# Not cleared by reset_all, or resetting the folders would re-pin the legacy ones next launch.
+_LEGACY_DIRS_CHECKED_KEY = "legacy_dirs_checked"
 
 
 # Points settings at `<dir>/indoor-trainer.ini` instead of the user's real ones.
@@ -106,6 +114,35 @@ def set_workouts_dir(path: Path | None) -> None:
         s.remove(_WORKOUTS_DIR_KEY)
     else:
         s.setValue(_WORKOUTS_DIR_KEY, str(path))
+    s.sync()
+
+
+def _has_files(folder: Path) -> bool:
+    try:
+        return any(not p.name.startswith(".") for p in folder.iterdir())
+    except OSError:
+        return False
+
+
+def migrate_legacy_dirs(
+    legacy_rides: Path = LEGACY_RIDES_DIR, legacy_workouts: Path = LEGACY_WORKOUTS_DIR
+) -> None:
+    """Keep a source checkout's existing data when the defaults moved to ~/Documents.
+
+    If a folder was never chosen and the old project-relative folder has files, pin that
+    folder as the user's choice instead of silently switching to an empty default. Nothing
+    is moved. Runs once, so a later Reset in Settings sticks. Packaged builds have no
+    project folder, so this never applies to them.
+    """
+    if getattr(sys, "frozen", False):
+        return
+    s = _store()
+    if s.value(_LEGACY_DIRS_CHECKED_KEY, False, type=bool):
+        return
+    s.setValue(_LEGACY_DIRS_CHECKED_KEY, True)
+    for key, legacy in ((_RIDES_DIR_KEY, legacy_rides), (_WORKOUTS_DIR_KEY, legacy_workouts)):
+        if not s.value(key, "", type=str) and _has_files(legacy):
+            s.setValue(key, str(legacy))
     s.sync()
 
 
