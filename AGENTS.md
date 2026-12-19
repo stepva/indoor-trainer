@@ -12,7 +12,8 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
   changes under `src/`; Cmd+R restarts on demand (exit code 75, enabled by the `TRAINER_DEV` env var in
   `MainWindow._setup_dev_mode`). Normal runs are unaffected.
 - `uv run trainer-build` (`trainer.build`, PyInstaller from the `dev` group) builds the standalone app from
-  `packaging/indoor-trainer.spec` into `dist/` (`.app` with the Bluetooth `Info.plist` key on macOS). Build on
+  `packaging/indoor-trainer.spec` into `dist/` (`.app` with the Bluetooth `Info.plist` key on macOS, plus a
+  drag-to-Applications `Indoor-Trainer-<version>.dmg` made with `hdiutil`). Build on
   each target OS.
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
 - The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
