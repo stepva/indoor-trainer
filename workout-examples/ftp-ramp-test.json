@@ -219,5 +219,6 @@
       "ramp_to_pct": null,
       "label": "Cooldown"
     }
-  ]
+  ],
+  "description": "Power rises every minute until you can't keep up. Sets your FTP from your best minute."
 }

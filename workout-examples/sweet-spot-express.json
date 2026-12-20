@@ -1,13 +1,13 @@
 {
   "format": 2,
-  "name": "20 min Sweet Spot",
+  "name": "Sweet Spot Express",
   "steps": [
     {
-      "kind": "steady",
+      "kind": "ramp",
       "duration_s": 300,
-      "target_pct": 55,
-      "ramp_from_pct": null,
-      "ramp_to_pct": null,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 75,
       "label": "Warmup"
     },
     {
@@ -26,5 +26,6 @@
       "ramp_to_pct": null,
       "label": "Cooldown"
     }
-  ]
+  ],
+  "description": "One 20 minute block at 90% in half an hour. Big fitness return for little time."
 }

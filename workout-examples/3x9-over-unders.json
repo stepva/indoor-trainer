@@ -210,5 +210,6 @@
       "ramp_to_pct": null,
       "label": "Cooldown"
     }
-  ]
+  ],
+  "description": "Threshold practice: 2 min just under FTP, 1 min just over, repeated. Hard but rewarding."
 }

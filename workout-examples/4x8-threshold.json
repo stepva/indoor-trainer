@@ -106,5 +106,6 @@
       "ramp_to_pct": null,
       "label": "Cooldown"
     }
-  ]
+  ],
+  "description": "Four 8 minute efforts at FTP. Raises the power you can hold for an hour."
 }

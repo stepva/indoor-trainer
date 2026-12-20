@@ -79,6 +79,19 @@ def test_bundled_examples_are_valid(lib):
     assert any(w.ftp_test for w in examples)
 
 
+def test_bundled_example_files_are_consistent():
+    files = sorted(library_mod.EXAMPLES_DIR.glob("*.json"))
+    for p in files:
+        w = Workout.from_dict(json.loads(p.read_text()))
+        assert p.name == f"{_slug(w.name)}.json", p.name
+        assert w.description, p.name
+        assert w.created_at is None, p.name
+        for s in w.steps:
+            assert s.duration_s > 0, p.name
+            for pct in (s.target_pct, s.ramp_from_pct, s.ramp_to_pct):
+                assert pct is None or 30 <= pct <= 200, p.name
+
+
 def test_available_examples_excludes_imported(lib, tmp_path, monkeypatch):
     ex_dir = tmp_path / "examples"
     ex_dir.mkdir()

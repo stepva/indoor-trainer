@@ -31,6 +31,7 @@ def test_watts_round_to_nearest():
 
 def test_round_trip(workout):
     workout.created_at = 1_700_000_000.0
+    workout.description = "Something to do"
     d = workout.to_dict()
     assert d["format"] == FORMAT_VERSION
     assert Workout.from_dict(d) == workout
@@ -40,6 +41,7 @@ def test_optional_fields_only_written_when_set(workout):
     d = workout.to_dict()
     assert "ftp_test" not in d
     assert "created_at" not in d
+    assert "description" not in d
     workout.ftp_test = True
     assert workout.to_dict()["ftp_test"] is True
 

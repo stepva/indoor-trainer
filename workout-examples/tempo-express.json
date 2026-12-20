@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "name": "Tempo Express",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 360,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 480,
+      "target_pct": 82,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Tempo 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 480,
+      "target_pct": 82,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Tempo 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "Two 8 minute tempo blocks in half an hour. A solid, not-too-hard session."
+}

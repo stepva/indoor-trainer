@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "name": "3x10 Tempo",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 80,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Tempo 1/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 80,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Tempo 2/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 80,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Tempo 3/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "Three 10 minute blocks at 80%: comfortably hard, steady and sustainable."
+}

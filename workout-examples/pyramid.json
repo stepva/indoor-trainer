@@ -122,5 +122,6 @@
       "ramp_to_pct": null,
       "label": "Cooldown"
     }
-  ]
+  ],
+  "description": "Climbs from 1 to 4 minute efforts and back down, easing off a little as they get longer."
 }

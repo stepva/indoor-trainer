@@ -137,6 +137,11 @@ class _WorkoutRow(QFrame):
         meta.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
         info.addWidget(name)
         info.addWidget(meta)
+        if workout.description:
+            desc = QLabel(workout.description)
+            desc.setWordWrap(True)
+            desc.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 12px; background: transparent;")
+            info.addWidget(desc)
         if history is not None:
             done = QLabel(_history_text(history))
             done.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 12px; background: transparent;")
@@ -188,6 +193,11 @@ class _ExampleRow(QFrame):
         info.addStretch(1)
         info.addWidget(name)
         info.addWidget(meta)
+        if workout.description:
+            desc = QLabel(workout.description)
+            desc.setWordWrap(True)
+            desc.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 12px; background: transparent;")
+            info.addWidget(desc)
         info.addStretch(1)
         h.addLayout(info, 1)
 

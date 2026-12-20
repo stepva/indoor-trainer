@@ -1,0 +1,359 @@
+{
+  "format": 2,
+  "name": "40-20s",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 100,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - On 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - Off 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - On 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - Off 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - On 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - Off 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - On 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - Off 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - On 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - Off 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - On 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 1 - Off 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - On 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - Off 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - On 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - Off 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - On 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - Off 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - On 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - Off 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - On 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - Off 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - On 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 2 - Off 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - On 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - Off 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - On 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - Off 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - On 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - Off 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - On 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - Off 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - On 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - Off 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 40,
+      "target_pct": 115,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - On 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 20,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Set 3 - Off 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 480,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "Three sets of 40 seconds hard, 20 seconds easy. Short rests make this one bite."
+}

@@ -1,0 +1,79 @@
+{
+  "format": 2,
+  "name": "First Ride",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 300,
+      "target_pct": null,
+      "ramp_from_pct": 45,
+      "ramp_to_pct": 60,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 75,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Tempo"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 88,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sweet Spot"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 100,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Threshold"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 45,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "A gentle tour of the training zones. Ideal first workout, or to check your FTP feels right."
+}

@@ -1,0 +1,127 @@
+{
+  "format": 2,
+  "name": "60 min Endurance",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 68,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Surge 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Surge 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Surge 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Surge 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Surge 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Surge 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "An hour in zone 2 with a short tempo surge every 7 minutes to break it up."
+}

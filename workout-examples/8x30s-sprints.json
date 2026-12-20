@@ -1,0 +1,143 @@
+{
+  "format": 2,
+  "name": "8x30s Sprints",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 1/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 2/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 3/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 3/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 4/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 4/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 5/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 5/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 6/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 6/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 7/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 150,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 7/7"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 30,
+      "target_pct": 150,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Sprint 8/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 510,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "Eight 30 second bursts at 150% with full recovery. Spin up your cadence as each one starts."
+}

@@ -74,5 +74,6 @@
       "ramp_to_pct": null,
       "label": "Cooldown"
     }
-  ]
+  ],
+  "description": "The classic FTP builder: two 20 minute blocks at 90% with 5 minutes easy between."
 }

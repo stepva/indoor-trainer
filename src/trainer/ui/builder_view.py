@@ -96,6 +96,11 @@ class WorkoutBuilderView(QWidget):
         self.name_edit = QLineEdit(workout.name)
         self.name_edit.setMinimumHeight(34)
         nbl.addWidget(self.name_edit)
+        nbl.addWidget(_section_label("Description"))
+        self.description_edit = QLineEdit(workout.description)
+        self.description_edit.setPlaceholderText("Optional: what it's for, who it suits")
+        self.description_edit.setMinimumHeight(34)
+        nbl.addWidget(self.description_edit)
         nh.addLayout(nbl, 3)
         self.ftp_test_check = ToggleSwitch("FTP test")
         self.ftp_test_check.setToolTip("After this workout, offer to update your FTP from the best 1 minute")
@@ -259,6 +264,7 @@ class WorkoutBuilderView(QWidget):
             ftp_test=self.ftp_test_check.isChecked(),
             steps=steps,
             created_at=self._created_at,
+            description=self.description_edit.text().strip(),
         )
 
     def _refresh_preview(self) -> None:

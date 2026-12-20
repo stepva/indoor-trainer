@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "name": "90 min Endurance",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 68,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1500,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance 1/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1500,
+      "target_pct": 72,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance 2/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1500,
+      "target_pct": 68,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Endurance 3/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "A long steady ride for building endurance. Put on a film or a podcast."
+}

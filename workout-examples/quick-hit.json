@@ -1,0 +1,111 @@
+{
+  "format": 2,
+  "name": "Quick Hit",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 420,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 75,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Effort 1/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy 1/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Effort 2/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy 2/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Effort 3/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy 3/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Effort 4/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy 4/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Effort 5/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy 5/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 45,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ],
+  "description": "Five 1 minute efforts in 25 minutes, for when you're short on time but want to work."
+}

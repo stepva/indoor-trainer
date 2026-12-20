@@ -54,7 +54,8 @@ converted to watts using your FTP setting when the ride starts. Step kinds:
 ```json
 {
   "format": 2,
-  "name": "20 min Sweet Spot",
+  "name": "Sweet Spot Express",
+  "description": "One 20 minute block at 90% in half an hour.",
   "steps": [
     {"kind": "ramp",   "duration_s": 300,  "target_pct": null, "ramp_from_pct": 45,   "ramp_to_pct": 65,   "label": "Warmup"},
     {"kind": "steady", "duration_s": 1200, "target_pct": 90,   "ramp_from_pct": null, "ramp_to_pct": null, "label": "Sweet Spot"},
@@ -63,7 +64,8 @@ converted to watts using your FTP setting when the ride starts. Step kinds:
 }
 ```
 
-You can edit the JSON files directly or use the in-app builder.
+You can edit the JSON files directly or use the in-app builder. `description` is optional and shown in the
+template picker and under each workout in the library.
 
 ## Files
 

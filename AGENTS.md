@@ -98,6 +98,11 @@ signals between screens. `MainWindow` is the only place that knows about more th
 - Examples: `workout-examples/*.json` (tracked) are never copied automatically. The library's "Workout
   templates" button (and the empty-library prompt) opens `ImportExamplesDialog`, listing examples whose
   slug file isn't already in the workouts folder (`WorkoutLibrary.available_examples`), all unchecked.
+  The set (~20) aims to cover every zone with short and long options so casual users needn't build
+  their own. Each example must be named `<slug>.json` and have a `description`
+  (`test_bundled_example_files_are_consistent`).
+- `Workout.description` (optional, only written when non-empty) is shown in the template picker and under
+  each library row; edited in the builder.
 - `Workout.ftp_test` flags FTP-test workouts (see FTP below); it is only written to JSON when true.
 - `Workout.created_at` (unix time, optional) drives the library's "Created" sort. `WorkoutLibrary.save` fills
   it when missing from the file being replaced (stored value, else file birth time) or now; files without it

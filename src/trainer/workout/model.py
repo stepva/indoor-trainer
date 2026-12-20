@@ -48,6 +48,7 @@ class Workout:
     ftp_test: bool = False  # finishing this workout offers to update the FTP setting
     steps: list[Step] = field(default_factory=list)
     created_at: float | None = None  # unix time; set by WorkoutLibrary.save, older files lack it
+    description: str = ""
 
     @property
     def total_duration_s(self) -> int:
@@ -59,6 +60,8 @@ class Workout:
             del d["ftp_test"]
         if d["created_at"] is None:
             del d["created_at"]
+        if not d["description"]:
+            del d["description"]
         return d
 
     @classmethod
@@ -74,4 +77,5 @@ class Workout:
             ftp_test=bool(d.get("ftp_test", False)),
             steps=[Step(**s) for s in d.get("steps", [])],
             created_at=d.get("created_at"),
+            description=str(d.get("description") or ""),
         )
