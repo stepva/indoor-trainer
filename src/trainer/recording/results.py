@@ -52,6 +52,16 @@ class RideResult:
     ftp_w: int | None = None  # FTP setting in force when the ride was recorded
     # Downsampled power for the Past rides graph; None = not computed yet, [] = no power data.
     power_trace: list[int] | None = None
+    # Ride second at which the plan ended and extra "Keep riding" time began; None = no extra.
+    plan_end_s: int | None = None
+
+
+def plan_end_s(records: list[Record], planned_steps: int) -> int | None:
+    """Seconds ridden before the first step past the plan, or None if the ride never got there."""
+    for i, r in enumerate(records):
+        if r.step_idx >= planned_steps:
+            return i
+    return None
 
 
 TRACE_POINTS = 60
@@ -80,6 +90,7 @@ def summarize(
     *,
     ftp_test: bool | None = None,
     ftp_w: int | None = None,
+    plan_end_s: int | None = None,
 ) -> RideResult:
     powers = [r.power_w for r in records if r.power_w is not None]
     hrs = [r.hr_bpm for r in records if r.hr_bpm is not None]
@@ -100,6 +111,7 @@ def summarize(
         ftp_estimate_w=ftp,
         ftp_w=ftp_w,
         power_trace=power_trace(records),
+        plan_end_s=plan_end_s,
     )
 
 
@@ -173,12 +185,14 @@ def workout_history(results: list[RideResult], durations: dict[str, int]) -> dic
     """Workout name -> (completed ride count, last completed start time).
 
     `durations` maps workout name to planned length in seconds; rides of
-    workouts not in it are ignored.
+    workouts not in it are ignored. Extra "Keep riding" time doesn't count
+    towards completing the plan.
     """
     out: dict[str, tuple[int, float]] = {}
     for r in results:
         planned = durations.get(r.workout_name)
-        if planned is None or r.duration_s < planned * COMPLETED_FRACTION:
+        ridden = r.duration_s if r.plan_end_s is None else r.plan_end_s
+        if planned is None or ridden < planned * COMPLETED_FRACTION:
             continue
         count, last = out.get(r.workout_name, (0, 0.0))
         out[r.workout_name] = (count + 1, max(last, r.started_at_unix))

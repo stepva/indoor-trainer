@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from .model import Workout
+from .model import Step, Workout
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +32,10 @@ class TickResult:
 BIAS_LIMIT_W = 100
 BIAS_MIN_TARGET_W = 30
 
+KEEP_RIDING_CHUNK_S = 600  # the extra block grows by this much each time it runs out
+KEEP_RIDING_MAX_PCT = 150  # ceiling for its target, so a held arrow key can't run away
+KEEP_RIDING_LABEL = "Keep riding"
+
 
 class WorkoutRunner:
     """Pure logic — UI calls tick() every second.
@@ -39,6 +43,11 @@ class WorkoutRunner:
     The BLE write to set the trainer target is dispatched fire-and-forget on
     the asyncio loop so `tick()` itself stays synchronous (lets the caller
     detect step changes without waiting on a coroutine).
+
+    With `keep_riding` on, a ride doesn't end when the last block runs out: an
+    extra block starts at the current target and grows by KEEP_RIDING_CHUNK_S
+    for as long as the flag stays on. It is added to a ride-local copy of the
+    workout, so the rider's saved workout never changes.
     """
 
     def __init__(
@@ -47,7 +56,11 @@ class WorkoutRunner:
         set_target_cb: Callable[[int], Awaitable[None]],
         ftp: int,
     ) -> None:
-        self.workout = workout
+        self.workout = replace(workout, steps=list(workout.steps))
+        self.planned_steps = len(workout.steps)  # steps from this index on are extra
+        self.keep_riding = False
+        self.revision = 0  # bumped whenever the ride-local steps change
+        self._extra_idx: int | None = None  # the open extra block, if one was started
         self.ftp = ftp  # converts the workout's %FTP targets to watts
         self._set_target = set_target_cb
         self.state = State.IDLE
@@ -74,6 +87,19 @@ class WorkoutRunner:
             return 0
         return max(0, step.duration_s - self.step_elapsed_s)
 
+    @property
+    def in_extra(self) -> bool:
+        """Riding the extra block, past the end of the plan."""
+        return self._extra_idx is not None and self.step_idx == self._extra_idx
+
+    @property
+    def extra_started(self) -> bool:
+        return self._extra_idx is not None
+
+    @property
+    def on_last_step(self) -> bool:
+        return self.step_idx == len(self.workout.steps) - 1
+
     def set_bias(self, bias_w: int) -> int:
         """Set the whole-workout watt bias (clamped). Returns the applied value.
 
@@ -89,6 +115,49 @@ class WorkoutRunner:
     def biased_watts(self, step, t_in_step_s: float) -> int:
         """Step target at t with the ride-wide bias applied (ERG steps only)."""
         return max(BIAS_MIN_TARGET_W, step.watts_at(t_in_step_s, self.ftp) + self.bias_w)
+
+    def nudge_extra_target(self, delta_w: int) -> int | None:
+        """Change the extra block's own target. Returns the new watts (None on a free ride).
+
+        There is no plan left to be biased from, so this isn't limited to ±BIAS_LIMIT_W.
+        """
+        step = self.current_step
+        if step is None or not self.in_extra or not step.is_erg():
+            return None
+        ceiling = max(BIAS_MIN_TARGET_W, int(self.ftp * KEEP_RIDING_MAX_PCT / 100))
+        watts = max(BIAS_MIN_TARGET_W, min(ceiling, step.watts_at(0, self.ftp) + int(delta_w)))
+        step.target_pct = watts / self.ftp * 100.0
+        self.last_target_w = None
+        self.revision += 1
+        return watts
+
+    def _start_extra_block(self) -> None:
+        """Append the extra block, holding whatever target is being ridden right now."""
+        step = self.current_step
+        if step is not None and step.is_erg():
+            watts = self.biased_watts(step, self.step_elapsed_s)
+            extra = Step(
+                kind="steady",
+                duration_s=KEEP_RIDING_CHUNK_S,
+                target_pct=watts / self.ftp * 100.0,
+                label=KEEP_RIDING_LABEL,
+            )
+        else:
+            extra = Step(
+                kind="free", duration_s=KEEP_RIDING_CHUNK_S, target_pct=None, label=KEEP_RIDING_LABEL
+            )
+        self.bias_w = 0  # already part of the new target
+        self.workout.steps.append(extra)
+        self._extra_idx = len(self.workout.steps) - 1
+        self.revision += 1
+
+    def _wind_down(self) -> None:
+        """Leave the extra block for another go at the planned last step, then end."""
+        self.current_step.duration_s = self.step_elapsed_s  # keep the clock and bar honest
+        self.workout.steps.append(replace(self.workout.steps[self.planned_steps - 1]))
+        self.keep_riding = False
+        self.revision += 1
+        self._jump_to_step(len(self.workout.steps) - 1)
 
     def start(self) -> None:
         self.state = State.RUNNING
@@ -118,7 +187,15 @@ class WorkoutRunner:
         self.elapsed_s = sum(s.duration_s for s in self.workout.steps[:idx])
 
     def skip_step(self) -> bool:
-        """Jump to the next step. Returns True if a step boundary was crossed."""
+        """Jump to the next step. Returns True if a step boundary was crossed.
+
+        Skipping the last step ends the ride, or starts the extra block when
+        `keep_riding` is on. The extra block itself can't be skipped.
+        """
+        if self.in_extra:
+            return False
+        if self.on_last_step and self.keep_riding:
+            self._start_extra_block()
         if self.step_idx < len(self.workout.steps) - 1:
             self._jump_to_step(self.step_idx + 1)
             return True
@@ -129,8 +206,12 @@ class WorkoutRunner:
         """Jump straight to the final step (the cooldown on most workouts).
 
         Lets the rider bail out of an FTP ramp (or any workout) without
-        clicking through every remaining step. Returns True if it jumped.
+        clicking through every remaining step. From the extra block it rides the
+        planned last step again and ends there. Returns True if it jumped.
         """
+        if self.in_extra:
+            self._wind_down()
+            return True
         last = len(self.workout.steps) - 1
         if last < 0 or self.step_idx >= last:
             return False
@@ -149,6 +230,12 @@ class WorkoutRunner:
 
         step_changed = False
         while step is not None and self.step_elapsed_s >= step.duration_s:
+            if self.keep_riding and self.on_last_step:
+                if self.in_extra:
+                    step.duration_s += KEEP_RIDING_CHUNK_S
+                    self.revision += 1
+                    continue
+                self._start_extra_block()
             self.step_idx += 1
             self.step_elapsed_s = 0
             step_changed = True

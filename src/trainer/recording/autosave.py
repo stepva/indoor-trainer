@@ -44,12 +44,14 @@ def write_autosave(
     ftp_test: bool = False,
     started_at_unix: float,
     records: list[Record],
+    plan_end_s: int | None = None,
 ) -> None:
     payload = {
         "workout_name": workout_name,
         "ftp_w": ftp_w,
         "ftp_test": ftp_test,
         "started_at_unix": started_at_unix,
+        "plan_end_s": plan_end_s,
         "records": [asdict(r) for r in records],
     }
     tmp = path.with_suffix(".tmp")
@@ -96,6 +98,7 @@ def recover_autosaves(rides_dir: Path, results_log: ResultsLog) -> list[Path]:
                 records,
                 ftp_test=data.get("ftp_test"),
                 ftp_w=data.get("ftp_w"),
+                plan_end_s=data.get("plan_end_s"),
             )
             result.fit_file = out.name
             known = {r.fit_file for r in results_log.load() if r.fit_file}

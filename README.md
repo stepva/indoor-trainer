@@ -35,6 +35,8 @@ editing mid-ride.
 4. Click **Connect HR** and pick your Garmin. On the watch:
    *Settings → Sensors & Accessories → Wrist Heart Rate → Broadcast Heart Rate → Broadcast Now*. A chest strap also works.
 5. Click **Start ▶** in the ride view. The trainer will follow each step's target wattage.
+   Not done when the workout is? Turn on **Keep riding** (or press **K**) any time before it ends: the ride
+   carries on at the cooldown's watts, **+/−** changes them, and **→ Cooldown** or **Finish** wraps it up.
 6. **Pause / Skip step / Finish** as needed. **Finish** writes a FIT file to your rides folder
    and opens a **summary page** with your stats and the workout profile. A matching
    share image (`<ride>.png`, 1600x1000) is saved automatically — add it as the

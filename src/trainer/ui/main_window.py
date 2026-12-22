@@ -222,7 +222,7 @@ class MainWindow(QMainWindow):
         # match loosely and fall back to traces-only if nothing fits.
         workout = match_workout(self.library.list(), result.workout_name)
         ftp = result.ftp_w or ftp_from_fit(fit_path) or settings.get_ftp()
-        apply_plan_targets(records, workout, ftp)
+        apply_plan_targets(records, workout, ftp, result.plan_end_s)
         stats = compute_stats(
             result.workout_name,
             result.started_at_unix,

@@ -181,14 +181,22 @@ def _match_laps_to_steps(lap_durs: list[float], step_durs: list[int], tol: float
     return mapping
 
 
-def apply_plan_targets(records: list[Record], workout: Workout | None, ftp: int) -> None:
+def apply_plan_targets(
+    records: list[Record], workout: Workout | None, ftp: int, plan_end_s: int | None = None
+) -> None:
     """Backfill per-second ERG targets from the plan for FIT-loaded rides.
 
     Our FIT files don't carry targets, but they have one lap per ridden step
     (step_idx holds the lap ordinal after _records_from_fit). Match those laps
     to plan steps and replay what each step would have targeted.
     No-op for records that already have targets or lack lap info.
+
+    Laps after `plan_end_s` are extra riding that isn't in the plan. They are left
+    without targets, and must not take part in the matching: they would shift its
+    tail anchoring.
     """
+    if plan_end_s is not None:
+        records = records[:plan_end_s]
     if workout is None or not records or any(r.target_w for r in records):
         return
     # Contiguous runs of the same lap ordinal.

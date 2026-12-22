@@ -64,7 +64,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
 | `workout/model.py` | `Step` (`steady`/`ramp`/`free`, %FTP targets) and `Workout` dataclasses, versioned JSON round-trip |
 | `workout/library.py` | `WorkoutLibrary`: one JSON per workout in `workouts/` (filename = slug of name); lists/imports bundled examples from `workout-examples/` |
-| `workout/runner.py` | `WorkoutRunner` state machine (IDLE/RUNNING/PAUSED/FINISHED): step progression, skip, jump to last step, ride-wide watt bias |
+| `workout/runner.py` | `WorkoutRunner` state machine (IDLE/RUNNING/PAUSED/FINISHED): step progression, skip, jump to last step, ride-wide watt bias, the "Keep riding" extra block |
 | `workout/clock.py` | `TickClock`: how many wall-clock seconds are due, so delayed/throttled 1 Hz ticks are caught up instead of lost |
 | `recording/recorder.py` | `Recorder`: latest sensor values -> one `Record` per second (power, cadence, HR, speed, distance, target, step index) |
 | `recording/fit_writer.py` | FIT activity: file id, 1 Hz records, one lap per step, session, activity |
@@ -116,7 +116,7 @@ signals between screens. `MainWindow` is the only place that knows about more th
    and `runner.start()`.
 4. A 1 Hz `QTimer` calls `_tick`: runner tick (sends ERG target on change), `recorder.tick`, workout bar
    progress, autosave every `AUTOSAVE_INTERVAL_S`, UI tiles, step caption.
-5. Finish happens automatically at workout end or via the button (guarded by `_finish_done`, so it's
+5. Finish happens automatically at workout end (unless Keep riding is on) or via the button (guarded by `_finish_done`, so it's
    idempotent): write FIT, append `RideResult`, delete the autosave, then emit `FinishedRide` to
    `MainWindow._show_ride_summary`, which shows the summary page and saves the share PNG. The page's
    "Discard ride" button (fresh rides only, via `FinishedRide.result`) reuses `rides_view.delete_ride`:
@@ -134,6 +134,16 @@ Behaviours worth preserving:
 - **Keyboard safety:** all buttons use `NoFocus` so Space can't "click" Back mid-workout; Space is
   pause/resume.
 - "-> Cooldown" jumps to the final step (bail out of a ramp test); Skip step on the last step finishes.
+- **Keep riding** (toggle or K, off for every new ride): one rule, "when the last block runs out, on = add
+  10 more minutes, off = finish". `WorkoutRunner` appends a single extra step to its *own copy* of the workout
+  (`runner.workout`; the saved one is never touched) and grows it by `KEEP_RIDING_CHUNK_S`, so it stays one
+  block and one FIT lap. It starts at the watts being ridden (bias folded in, a ramp's end value), and +/- then
+  sets its target directly instead of the bias. Skip step on the last step goes straight to it; "-> Cooldown"
+  from it rides the planned last step again and ends. `runner.revision` tells `RideView._sync_plan` to redraw.
+  - Finishing drops BLE and can't be undone, so with the toggle off the last `ENDING_NOTICE_S` (2 min) show
+    "Ends in m:ss · K to keep riding".
+  - In the extra block only, `IDLE_FINISH_S` (5 min) without power or cadence saves the ride and drops the idle
+    tail; pausing prevents it.
 - **Keep awake:** `keep_awake.acquire()` on Start (covers the countdown and pauses); released on countdown
   cancel, finish, and leaving the ride screen. On macOS it also opts out of App Nap, which froze the
   ride timer when the display turned off.
@@ -153,6 +163,9 @@ Behaviours worth preserving:
 - `Record.step_idx` is the plan step index. FIT laps are one per contiguous step segment; when importing a
   FIT, `_records_from_fit` sets `step_idx` to the lap *ordinal* (skips make this differ from the plan), and
   `summary_view.apply_plan_targets` / `_match_laps_to_steps` reconcile it with a workout loosely by duration.
+- `RideResult.plan_end_s` is the ride second where the plan ended and Keep riding time began (`None` = no extra).
+  It keeps the extra laps out of that matching and out of `workout_history`. Past summaries therefore show no
+  target bars for the extra part (FIT files don't carry targets); the just-finished summary does.
 - Autosave: written atomically (tmp + replace) so a crash mid-write can't corrupt it. A clean finish deletes it.
 - `results.json` is an index/cache; FIT files are the source of truth. `backfill_from_fit_dir` imports FIT
   files the log doesn't know, so deleting `results.json` is recoverable.

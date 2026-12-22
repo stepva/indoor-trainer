@@ -6,7 +6,7 @@ Layout (top → bottom):
   • 5 equal-size metric tiles in one row (POWER · HR · CADENCE · BLOCK LEFT · ELAPSED)
   • Workout profile bar with progress cursor
   • Step caption
-  • Start / Pause / Skip / Finish controls
+  • Keep riding toggle, Start / Pause / Skip / Finish controls
 """
 
 from __future__ import annotations
@@ -45,20 +45,28 @@ from ..recording.autosave import (
 )
 from ..recording.fit_writer import write_fit
 from ..recording.recorder import Recorder
-from ..recording.results import ResultsLog, RideResult, summarize
+from ..recording.results import ResultsLog, RideResult, plan_end_s, summarize
 from ..workout.clock import MAX_CATCH_UP_S, TickClock
 from ..workout.model import Workout
 from ..workout.runner import BIAS_LIMIT_W, State, WorkoutRunner
 from . import theme
 from .summary_view import FinishedRide, compute_stats
 from .trend import Trend
-from .widgets import MetricTile, StepperTile, WorkoutBar, play_system_sound
+from .widgets import MetricTile, StepperTile, ToggleSwitch, WorkoutBar, play_system_sound
 
 log = logging.getLogger(__name__)
 
 # No notification from a sensor for this long → treat its reading as gone
 # rather than recording the last value as a flat line.
 SENSOR_STALE_S = 5.0
+
+# With Keep riding off, say so for this long before the ride ends: finishing
+# disconnects the trainer, so a forgotten toggle can't be fixed afterwards.
+ENDING_NOTICE_S = 120
+
+# An endless ride would record zeros forever if the rider just walked away.
+IDLE_WARN_S = 60
+IDLE_FINISH_S = 300
 
 
 def _slug(s: str) -> str:
@@ -171,6 +179,8 @@ class RideView(QWidget):
         self._autosave_path: Path | None = None
         self._finish_done = False
         self._ride_ftp: int | None = None  # FTP snapshot taken when the ride starts
+        self._plan_revision = 0  # runner.revision the workout bar was last drawn from
+        self._idle_s = 0  # seconds without pedalling in the extra block
 
         self.workout: Workout | None = None
         self.ftms = FtmsClient()
@@ -283,6 +293,19 @@ class RideView(QWidget):
 
         # Controls
         ctrl = QHBoxLayout()
+        self.keep_riding_toggle = ToggleSwitch("Keep riding")
+        self.keep_riding_toggle.setToolTip(
+            "Don't end the ride with the last block: carry on at its watts until you stop (K)"
+        )
+        self.keep_riding_toggle.toggled.connect(self._on_keep_riding_toggled)
+        self.keep_riding_toggle.setEnabled(False)
+        ctrl.addWidget(self.keep_riding_toggle)
+        ctrl.addSpacing(6)
+        self.ending_notice = QLabel("")
+        self.ending_notice.setStyleSheet(
+            f"color: {theme.ACCENT_TARGET}; font-size: 15px; font-weight: 600; background: transparent;"
+        )
+        ctrl.addWidget(self.ending_notice)
         ctrl.addStretch(1)
         self.controls_hint = QLabel("Trainer disconnected")
         self.controls_hint.setStyleSheet(
@@ -335,25 +358,39 @@ class RideView(QWidget):
         ):
             b.setFocusPolicy(Qt.NoFocus)
 
-        # Keyboard: arrow up/down nudges the ride-wide ERG bias; space pauses.
+        # Keyboard: arrow up/down nudges the ride-wide ERG bias; space pauses; K keeps riding.
         QShortcut(QKeySequence(Qt.Key_Up), self, activated=lambda: self._adjust_bias(+5))
         QShortcut(QKeySequence(Qt.Key_Down), self, activated=lambda: self._adjust_bias(-5))
         QShortcut(QKeySequence(Qt.Key_Space), self, activated=self._pause_resume)
+        QShortcut(QKeySequence(Qt.Key_K), self, activated=self._toggle_keep_riding, autoRepeat=False)
 
     # ---- ERG bias --------------------------------------------------------
 
     def _adjust_bias(self, delta_w: int) -> None:
         if not self.runner:
             return
+        if self.runner.in_extra:
+            watts = self.runner.nudge_extra_target(delta_w)
+            if watts is None:
+                self.status.setText("Free ride · no target to change.")
+            else:
+                self.status.setText(f"Riding on at {watts} W.")
+            self._sync_plan()
+            self._update_step_caption()
+            return
         bias = self.runner.set_bias(self.runner.bias_w + delta_w)
-        self.workout_bar.set_bias(bias)
-        self.t_power.set_unit("watts" if bias == 0 else f"watts · bias {bias:+d} W")
+        self._show_bias()
         if bias == 0:
             self.status.setText("Bias cleared · targets back to plan.")
         else:
             limit = " (limit)" if abs(bias) >= BIAS_LIMIT_W else ""
             self.status.setText(f"Bias {bias:+d} W on every target{limit}.")
         self._update_step_caption()
+
+    def _show_bias(self) -> None:
+        bias = self.runner.bias_w if self.runner else 0
+        self.workout_bar.set_bias(bias)
+        self.t_power.set_unit("watts" if bias == 0 else f"watts · bias {bias:+d} W")
 
     # ---- workout lifecycle ---------------------------------------------
 
@@ -363,10 +400,13 @@ class RideView(QWidget):
         self.title.setText(w.name)
         self.subtitle.setText(f"{mins} min · {len(w.steps)} steps")
         self.runner = WorkoutRunner(w, self._set_target_async, settings.get_ftp())
-        self.t_power.set_unit("watts")  # fresh runner → bias back to 0
         self._ride_ftp = None
+        self._idle_s = 0
+        self.keep_riding_toggle.setChecked(False)
         self.workout_bar.set_workout(w)
-        self.workout_bar.set_bias(0)
+        self._plan_revision = self.runner.revision
+        self._show_bias()  # fresh runner → bias back to 0
+        self._show_keep_riding()
         self._autosave_path = None
         self._finish_done = False
         self._apply_hr_visibility()
@@ -384,7 +424,6 @@ class RideView(QWidget):
     def _reset_tile_values(self) -> None:
         for t in (self.t_power, self.t_hr, self.t_cadence, self.t_block, self.t_elapsed):
             t.set_value("—")
-        self.t_block.set_value("—")
         self.t_elapsed.set_value("0:00")
         for trend, tile in (
             (self._power_trend, self.t_power),
@@ -409,9 +448,11 @@ class RideView(QWidget):
         else:
             self.pause_btn.setEnabled(running or paused)
             self.pause_btn.setText("Resume" if paused else "Pause")
-        self.lap_btn.setEnabled(running or paused)
+        in_extra = self.runner is not None and self.runner.in_extra
+        self.lap_btn.setEnabled((running or paused) and not in_extra)
         self.cooldown_btn.setEnabled(running or paused)
         self.finish_btn.setEnabled(running or paused or counting)
+        self.keep_riding_toggle.setEnabled(running or paused or idle)
 
     # ---- BLE: trainer ---------------------------------------------------
 
@@ -686,6 +727,7 @@ class RideView(QWidget):
             self.status.setText("Paused.")
         elif self.runner.state == State.PAUSED:
             self.runner.resume()
+            self._idle_s = 0  # time to get back on the bike
             self.status.setText("Resumed.")
         self._refresh_buttons()
 
@@ -694,6 +736,7 @@ class RideView(QWidget):
             return
         crossed = self.runner.skip_step()
         self.recorder.current_step_idx = self.runner.step_idx
+        self._sync_plan()
         self._update_step_caption()
         if crossed:
             play_system_sound("Tink")
@@ -704,9 +747,90 @@ class RideView(QWidget):
     def _skip_to_cooldown(self) -> None:
         if self.runner and self.runner.skip_to_last_step():
             self.recorder.current_step_idx = self.runner.step_idx
+            self._sync_plan()
             self._update_step_caption()
             self.status.setText("Jumped to the final step · spin it out.")
             play_system_sound("Tink")
+
+    # ---- keep riding ----------------------------------------------------
+
+    def _toggle_keep_riding(self) -> None:
+        if self.keep_riding_toggle.isEnabled():
+            self.keep_riding_toggle.toggle()
+
+    def _on_keep_riding_toggled(self, on: bool) -> None:
+        if not self.runner or self.runner.keep_riding == on:
+            return
+        self.runner.keep_riding = on
+        if on:
+            self.status.setText("Keep riding is on · the ride carries on after the last block.")
+        elif self.runner.in_extra:
+            self.status.setText("Keep riding is off · the ride ends when this block runs out.")
+        else:
+            self.status.setText("Keep riding is off · the ride ends with the last block.")
+        self._show_keep_riding()
+        self._update_step_caption()
+
+    def _sync_plan(self) -> None:
+        """Redraw what depends on the runner's steps after it added, grew or changed one."""
+        r = self.runner
+        if r is None or r.revision == self._plan_revision:
+            return
+        self._plan_revision = r.revision
+        self.workout_bar.set_workout(r.workout, ftp=self._ride_ftp)
+        self.workout_bar.set_progress(r.elapsed_s, r.step_idx)
+        self.keep_riding_toggle.setChecked(r.keep_riding)  # → Cooldown turns it off
+        self._show_bias()
+        self._show_keep_riding()
+        self._refresh_buttons()
+
+    def _show_keep_riding(self) -> None:
+        """Bar, block tile and "ends in" notice for the current keep-riding state."""
+        r = self.runner
+        if r is None:
+            return
+        extra_open = r.in_extra and r.keep_riding
+        self.workout_bar.set_open_ended(r.keep_riding, r.step_idx if r.in_extra else -1)
+        self.t_block.set_label("Extra time" if extra_open else "Block left")
+        if r.state in (State.RUNNING, State.PAUSED):
+            self.t_block.set_value(_fmt_block_left(r.step_elapsed_s if extra_open else r.step_remaining_s))
+        ending = (
+            r.state in (State.RUNNING, State.PAUSED)
+            and r.on_last_step
+            and not r.keep_riding
+            and r.step_remaining_s <= ENDING_NOTICE_S
+        )
+        self.ending_notice.setText(
+            f"Ends in {_fmt_block_left(r.step_remaining_s)} · K to keep riding" if ending else ""
+        )
+
+    def _check_idle(self, due: int) -> bool:
+        """Finish an extra block nobody is riding. Returns True if it ended the ride."""
+        r = self.recorder
+        pedalling = bool(r.last_power or r.last_cadence)
+        # After a stalled timer the readings are stale, which says nothing about the rider.
+        if not self.runner.in_extra or pedalling or due > SENSOR_STALE_S:
+            if self._idle_s >= IDLE_WARN_S:
+                self.status.setText("Welcome back · riding on.")
+            self._idle_s = 0
+            return False
+        self._idle_s += due
+        if self._idle_s >= IDLE_FINISH_S:
+            log.info("No pedalling for %d s after the plan ended; finishing the ride", self._idle_s)
+            if self._idle_s < len(r.records):
+                del r.records[-self._idle_s :]
+            self._finish()
+            return True
+        if self._idle_s >= IDLE_WARN_S:
+            left = _fmt_block_left(IDLE_FINISH_S - self._idle_s)
+            self.status.setText(f"No pedalling · saving and finishing in {left} (Space pauses).")
+        return False
+
+    def _plan_end_s(self) -> int | None:
+        # Every ride that ends by itself has one last record past the plan; that isn't extra riding.
+        if self.runner is None or not self.runner.extra_started:
+            return None
+        return plan_end_s(self.recorder.records, self.runner.planned_steps)
 
     def _maybe_autosave(self) -> None:
         """Dump the ride to disk once a minute so a crash can't lose it."""
@@ -722,6 +846,7 @@ class RideView(QWidget):
                 ftp_test=self.workout.ftp_test,
                 started_at_unix=self.recorder.started_at_unix,
                 records=self.recorder.records,
+                plan_end_s=self._plan_end_s(),
             )
         except Exception:
             log.exception("Autosave failed")
@@ -736,6 +861,7 @@ class RideView(QWidget):
         keep_awake.release()
         self._timer.stop()
         self.runner.finish()
+        self._show_keep_riding()  # drops the "ends in" notice
         out: Path | None = None
         payload: FinishedRide | None = None
         self._last_result = None
@@ -746,6 +872,7 @@ class RideView(QWidget):
                 self.recorder.records,
                 ftp_test=self.workout.ftp_test,
                 ftp_w=self._ride_ftp,
+                plan_end_s=self._plan_end_s(),
             )
             ts = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.recorder.started_at_unix))
             base = f"{ts}__{_slug(self.workout.name)}"
@@ -868,8 +995,13 @@ class RideView(QWidget):
                     # on the rider pressing Finish.
                     self._finish()
                     return
+            if self._check_idle(due):
+                return
+            self._sync_plan()
             self.workout_bar.set_progress(self.runner.elapsed_s, self.runner.step_idx)
             if step_changed:
+                if self.runner.in_extra:
+                    self.status.setText("Plan done · riding on. +/− sets the watts, Finish ends the ride.")
                 # Distinct tone for the start of a new block.
                 play_system_sound("Glass")
         else:
@@ -905,8 +1037,7 @@ class RideView(QWidget):
         if r.last_hr is not None:
             self.t_hr.set_value(str(r.last_hr))
         self.t_elapsed.set_value(_fmt_time(r.elapsed_s))
-        if self.runner:
-            self.t_block.set_value(_fmt_block_left(self.runner.step_remaining_s))
+        self._show_keep_riding()
 
     def _update_step_caption(self) -> None:
         if not self.runner or not self.workout:
@@ -915,13 +1046,18 @@ class RideView(QWidget):
         if step is None:
             self.step_caption.setText("Done.")
             return
-        n = len(self.workout.steps)
+        n = len(self.runner.workout.steps)
         if step.is_erg():
             target_txt = f"target {self.runner.biased_watts(step, self.runner.step_elapsed_s)} W"
             if self.runner.bias_w:
                 target_txt += f" ({self.runner.bias_w:+d})"
         else:
             target_txt = "free ride"
+        if self.runner.in_extra and self.runner.keep_riding:
+            self.step_caption.setText(
+                f"{step.label} · {target_txt} · {_fmt_time(self.runner.step_elapsed_s)} past the plan"
+            )
+            return
         self.step_caption.setText(
             f"Step {self.runner.step_idx + 1}/{n} · {step.label or step.kind} · "
             f"{target_txt} · {_fmt_time(self.runner.step_elapsed_s)} / {_fmt_time(step.duration_s)}"

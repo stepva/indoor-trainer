@@ -481,6 +481,8 @@ class WorkoutBar(QWidget):
         self._workout = None
         self._step_spans: list[tuple[int, int]] = []  # (start_s, end_s) per workout step
         self._bias_w: int = 0
+        self._open_ended: bool = False
+        self._extra_step: int = -1
         self._hover_info = hover_info
         self._hover_step: int = -1
         self.setMouseTracking(hover_info)
@@ -505,6 +507,13 @@ class WorkoutBar(QWidget):
         """Ride-wide ERG bias, shown next to the planned targets in the hover tooltip."""
         self._bias_w = bias_w
         self._refresh_tooltip()
+
+    def set_open_ended(self, on: bool, extra_step: int = -1) -> None:
+        """Keep riding is on: the shown end time is a minimum. `extra_step` is the growing block, if any."""
+        if (on, extra_step) != (self._open_ended, self._extra_step):
+            self._open_ended, self._extra_step = on, extra_step
+            self.update()
+            self._refresh_tooltip()
 
     def set_progress(self, elapsed_s: float, current_step_idx: int) -> None:
         self._progress_s = max(0.0, min(float(elapsed_s), float(self._total_s)))
@@ -607,7 +616,9 @@ class WorkoutBar(QWidget):
             f"{_fmt_clock(start)} – {_fmt_clock(end)}</span>"
         )
         if self._show_cursor:
-            if idx == self._current_step:
+            if idx == self._current_step and self._open_ended and idx == self._extra_step:
+                status = f"<span style='color:{theme.PRIMARY}'>Now · grows until you stop</span>"
+            elif idx == self._current_step:
                 status = f"<span style='color:{theme.PRIMARY}'>Now · {_fmt_clock(end - self._progress_s)} left</span>"
             elif idx < self._current_step:
                 status = f"<span style='color:{muted}'>Done</span>"
@@ -688,7 +699,7 @@ class WorkoutBar(QWidget):
         labels = [
             (inner.left(), "0:00"),
             (inner.left() + full_w / 2, f"{mid_min}:{(self._total_s // 2) % 60:02d}"),
-            (inner.right(), f"{total_min}:{self._total_s % 60:02d}"),
+            (inner.right(), f"{total_min}:{self._total_s % 60:02d}{'+' if self._open_ended else ''}"),
         ]
         for x, txt in labels:
             tw = fm.horizontalAdvance(txt)
