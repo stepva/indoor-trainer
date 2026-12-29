@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import html
+import logging
+import os
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,6 +44,8 @@ from .. import settings
 from ..workout.runner import BIAS_MIN_TARGET_W
 from . import theme
 from .trend import Trend
+
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Toggle switch — macOS-style replacement for QCheckBox. Same API
@@ -709,26 +714,40 @@ class WorkoutBar(QWidget):
 
 
 # ---------------------------------------------------------------------------
-# Sound helper — non-blocking macOS system sounds
+# Sound helper — non-blocking system sounds
 # ---------------------------------------------------------------------------
 
 
 _SOUND_DIR = Path("/System/Library/Sounds")
+# Closest stock Windows sound for each macOS name.
+_WINDOWS_SOUNDS = {
+    "Tink": "ding.wav",
+    "Pop": "ding.wav",
+    "Ping": "notify.wav",
+    "Glass": "chimes.wav",
+    "Hero": "tada.wav",
+}
 
 
 def play_system_sound(name: str) -> None:
-    """Play a macOS system sound (e.g. 'Tink', 'Glass', 'Hero') asynchronously."""
-    path = _SOUND_DIR / f"{name}.aiff"
-    if not path.exists():
-        return
+    """Play a system sound by its macOS name (e.g. 'Tink', 'Glass', 'Hero') asynchronously."""
     try:
+        if sys.platform == "win32":
+            import winsound
+
+            path = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "Media" / _WINDOWS_SOUNDS[name]
+            winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            return
+        path = _SOUND_DIR / f"{name}.aiff"
+        if not path.exists():
+            return
         subprocess.Popen(
             ["afplay", str(path)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
     except Exception:
-        pass
+        log.warning("Could not play sound %s", name, exc_info=True)
 
 
 STRAVA_UPLOAD_URL = "https://www.strava.com/upload/select"
