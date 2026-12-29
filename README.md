@@ -7,6 +7,12 @@ BLE, and exports a **.fit** file you can drag into Garmin Connect / Strava.
 
 No accounts, no cloud — everything is on your Macbook.
 
+[![Riding an over-unders workout](docs/screenshots/ride.png)](docs/screenshots/ride.png)
+
+| Workouts | Ride summary | Past rides |
+|---|---|---|
+| [![Workout library](docs/screenshots/library.png)](docs/screenshots/library.png) | [![Ride summary](docs/screenshots/summary.png)](docs/screenshots/summary.png) | [![Past rides](docs/screenshots/past-rides.png)](docs/screenshots/past-rides.png) |
+
 ## Run
 
 ```bash
