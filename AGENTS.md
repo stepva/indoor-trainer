@@ -31,7 +31,7 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
 - README screenshots (`docs/screenshots/`) come from `uv run python scripts/screenshots.py`: the real window on
   temporary folders and settings with a simulated ride. Rerun it on macOS after visible UI changes.
 - CI (`.github/workflows/ci.yml`, pushes to `main` and PRs) runs the ruff checks on Linux and pytest on Windows
-  and macOS with Python 3.11.
+  and Linux with Python 3.11. macOS runners are slow, so run pytest locally on a Mac before pushing.
 - BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
 - Logs go to the terminal and a rotating `trainer.log` in the per-user log folder (`settings.log_dir()`:
   `~/Library/Logs/Indoor Trainer/` on macOS, `%LOCALAPPDATA%\Indoor Trainer\Logs` on Windows), revealable
