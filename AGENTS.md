@@ -28,6 +28,8 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
   `setDefaultFormat` do *not* redirect; the old conftest relied on that and wiped the saved trainer, HR
   sensor, FTP and physics on every `pytest` run. Always go through `settings._store()`, and set
   `TRAINER_SETTINGS_DIR=<dir>` to point it at `<dir>/indoor-trainer.ini`.
+- CI (`.github/workflows/ci.yml`, pushes to `main` and PRs) runs the ruff checks on Linux and pytest on Windows
+  and macOS with Python 3.11.
 - BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
 - Logs go to the terminal and a rotating `trainer.log` in the per-user log folder (`settings.log_dir()`:
   `~/Library/Logs/Indoor Trainer/` on macOS, `%LOCALAPPDATA%\Indoor Trainer\Logs` on Windows), revealable
