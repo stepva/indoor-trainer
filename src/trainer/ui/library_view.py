@@ -111,7 +111,7 @@ class _WorkoutRow(QFrame):
         self.setFrameShape(QFrame.NoFrame)
         self.setStyleSheet("background: transparent;")
         h = QHBoxLayout(self)
-        h.setContentsMargins(8, 8, 8, 8)
+        h.setContentsMargins(8, 0, 8, 0)  # the list item already pads top and bottom
         h.setSpacing(14)
 
         # Thumbnail preview of the workout shape
@@ -438,7 +438,7 @@ class LibraryView(QWidget):
                 on_edit=self._on_edit,
                 history=history.get(w.name),
             )
-            it.setSizeHint(QSize(0, 110))
+            it.setSizeHint(QSize(0, 122))  # fits a two-line description plus history
             self.list.addItem(it)
             self.list.setItemWidget(it, row)
         self._apply_filter()
