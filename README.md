@@ -1,8 +1,8 @@
 # Indoor Trainer
 
 A small local macOS app that connects to a **Decathlon Van Rysel D500** indoor
-trainer over Bluetooth (FTMS), drives it in **ERG mode** through a workout you
-build yourself, optionally records HR from a **Garmin watch** broadcasting over
+trainer over Bluetooth (FTMS), drives it in **ERG mode** through a ready-made
+workout or one you build yourself, optionally records HR from a **Garmin watch** broadcasting over
 BLE, and exports a **.fit** file you can drag into Garmin Connect / Strava.
 
 No accounts, no cloud — everything is on your Macbook.
@@ -88,8 +88,10 @@ using them (pinned once on first launch); use **Reset** in Settings to switch to
 
 ## Notes
 
-- Speed and distance are taken straight from the trainer's FTMS Indoor Bike
-  Data, treated as a flat road. Real-world feel will depend on your trainer's
-  power-to-speed model — but the watts and HR are real, and that's what
-  matters for training.
+- Speed and distance are calculated from your power, as if riding a flat road. The
+  trainer's own speed isn't used because it only follows cadence, not effort. You can
+  set weight, aerodynamic drag and rolling resistance in **Settings → Advanced**.
+  Watts and HR are the real measurements.
+- Built for and used with the Van Rysel D500. Other smart trainers that support FTMS
+  with ERG control may work, but they're untested.
 - ERG only by design.
