@@ -18,7 +18,7 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
 - The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
   and Settings shows it.
-- Tests: `uv run pytest` (`tests/`, pure logic and file round-trips; no Qt screens or BLE). `conftest.py`
+- Tests: `uv run pytest` (`tests/`, pure logic and file round-trips; no real BLE; `test_ride_view.py` drives the ride screen with fake sensors). `conftest.py`
   gives each test its own settings file via `TRAINER_SETTINGS_DIR`; `tests/helpers.py` has `make_records`. Lint with `uv run ruff check .` and
   `uv run ruff format .` (config in `pyproject.toml`). For UI changes also run a headless smoke test, constructing what you touched:
   `QT_QPA_PLATFORM=offscreen uv run python -c "..."`. Offscreen runs automatically get a throwaway settings
