@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -18,7 +19,8 @@ def _isolated_settings(tmp_path, monkeypatch):
     therefore cleared the user's real settings after every test.)
     """
     monkeypatch.setenv(settings.SETTINGS_DIR_ENV, str(tmp_path / "settings"))
-    assert settings._store().fileName().startswith(str(tmp_path)), settings._store().fileName()
+    store = Path(settings._store().fileName())  # Qt uses forward slashes on Windows too
+    assert store.is_relative_to(tmp_path), store
 
 
 @pytest.fixture

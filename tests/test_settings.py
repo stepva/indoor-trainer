@@ -7,7 +7,7 @@ from trainer import settings
 
 def test_tests_never_use_the_real_settings(tmp_path):
     path = settings._store().fileName()
-    assert path.startswith(str(tmp_path))
+    assert Path(path).is_relative_to(tmp_path)
     assert "Library/Preferences" not in path
 
 
