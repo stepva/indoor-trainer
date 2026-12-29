@@ -750,17 +750,32 @@ def play_system_sound(name: str) -> None:
         log.warning("Could not play sound %s", name, exc_info=True)
 
 
+FILE_MANAGER = {"darwin": "Finder", "win32": "File Explorer"}.get(sys.platform, "your file manager")
+
+
+def reveal_file(path: Path) -> None:
+    """Show a file selected in Finder / File Explorer (elsewhere, just open its folder)."""
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", str(path)])
+        elif sys.platform == "win32":
+            # A string, not a list: Explorer needs the quotes around the path only,
+            # and list quoting would wrap the whole "/select,..." argument.
+            subprocess.Popen(f'explorer /select,"{path}"')
+        else:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
+    except Exception:
+        log.warning("Could not reveal %s", path, exc_info=True)
+
+
 STRAVA_UPLOAD_URL = "https://www.strava.com/upload/select"
 
 
 def open_strava_upload(fit_path: Path | None) -> None:
-    """Open Strava's upload page and reveal the FIT in Finder, ready to drag in."""
+    """Open Strava's upload page and reveal the FIT in the file manager, ready to drag in."""
     QDesktopServices.openUrl(QUrl(STRAVA_UPLOAD_URL))
     if fit_path is not None and fit_path.exists():
-        try:
-            subprocess.Popen(["open", "-R", str(fit_path)])
-        except Exception:
-            pass
+        reveal_file(fit_path)
 
 
 # ---------------------------------------------------------------------------

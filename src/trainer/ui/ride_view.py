@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -52,7 +51,7 @@ from ..workout.runner import BIAS_LIMIT_W, State, WorkoutRunner
 from . import theme
 from .summary_view import FinishedRide, compute_stats
 from .trend import Trend
-from .widgets import MetricTile, StepperTile, ToggleSwitch, WorkoutBar, play_system_sound
+from .widgets import MetricTile, StepperTile, ToggleSwitch, WorkoutBar, play_system_sound, reveal_file
 
 log = logging.getLogger(__name__)
 
@@ -954,10 +953,7 @@ class RideView(QWidget):
         msg.addButton(QMessageBox.Ok)
         msg.exec()
         if msg.clickedButton() is reveal_fit and payload.fit_path is not None:
-            try:
-                subprocess.Popen(["open", "-R", str(payload.fit_path)])
-            except Exception:
-                pass
+            reveal_file(payload.fit_path)
 
     # ---- 1 Hz tick ------------------------------------------------------
 

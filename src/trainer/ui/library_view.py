@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 import time
 from collections.abc import Callable
 from datetime import date, datetime
@@ -30,7 +29,7 @@ from ..recording.results import ResultsLog, workout_history
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
 from . import theme
-from .widgets import ToggleSwitch, WorkoutBar
+from .widgets import ToggleSwitch, WorkoutBar, reveal_file
 
 
 def _max_pct(w: Workout) -> float:
@@ -502,14 +501,11 @@ class LibraryView(QWidget):
         self.del_btn.setEnabled(has)
 
     def _reveal_skipped(self) -> None:
-        """Show the first unloadable workout selected in Finder."""
+        """Show the first unloadable workout in the file manager."""
         target = self._lib.root
         if self._lib.skipped:
             target = self._lib.root / self._lib.skipped[0][0]
-        try:
-            subprocess.Popen(["open", "-R", str(target)])
-        except Exception:
-            pass
+        reveal_file(target)
 
     def _selected(self) -> Workout | None:
         it = self.list.currentItem()

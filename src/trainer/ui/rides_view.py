@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -31,7 +30,7 @@ from ..recording.results import ResultsLog, RideResult
 from ..workout.library import match_workout
 from ..workout.model import Workout
 from . import theme
-from .widgets import PowerSparkline, open_strava_upload
+from .widgets import FILE_MANAGER, PowerSparkline, open_strava_upload, reveal_file
 
 log = logging.getLogger(__name__)
 
@@ -162,13 +161,13 @@ class _RideRow(QFrame):
         png_path = fit_path.with_suffix(".png") if fit_path is not None else None
         reveal_img = menu.addAction("Reveal share image")
         reveal_img.setEnabled(png_path is not None and png_path.exists())
-        reveal_img.triggered.connect(lambda *_: self._reveal(png_path))
+        reveal_img.triggered.connect(lambda *_: reveal_file(png_path))
         reveal = menu.addAction("Reveal FIT")
         reveal.setEnabled(has_fit)
-        reveal.triggered.connect(lambda *_: self._reveal(fit_path))
+        reveal.triggered.connect(lambda *_: reveal_file(fit_path))
         strava = menu.addAction("Upload to Strava")
         strava.setEnabled(has_fit)
-        strava.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
+        strava.setToolTip(f"Opens Strava's upload page and shows this ride's FIT in {FILE_MANAGER}")
         strava.triggered.connect(lambda *_: open_strava_upload(fit_path))
         menu.setToolTipsVisible(True)
         if on_delete is not None:
@@ -182,13 +181,6 @@ class _RideRow(QFrame):
             self._open_summary()
             return
         super().mouseReleaseEvent(ev)
-
-    @staticmethod
-    def _reveal(path: Path) -> None:
-        try:
-            subprocess.Popen(["open", "-R", str(path)])
-        except Exception:
-            pass
 
 
 class RidesView(QWidget):

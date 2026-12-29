@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import logging
 import math
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,7 +45,7 @@ from ..recording.recorder import Record
 from ..recording.results import RideResult, best_rolling_power_w, is_ftp_test_name
 from ..workout.model import Workout
 from . import theme
-from .widgets import build_profile_segments, open_strava_upload
+from .widgets import FILE_MANAGER, build_profile_segments, open_strava_upload, reveal_file
 
 log = logging.getLogger(__name__)
 
@@ -685,7 +684,7 @@ class SummaryView(QWidget):
         self.reveal_fit_btn.clicked.connect(self._reveal_fit)
         self.strava_btn = QPushButton("Upload to Strava")
         self.strava_btn.setProperty("strava", True)
-        self.strava_btn.setToolTip("Opens Strava's upload page and shows this ride's FIT in Finder")
+        self.strava_btn.setToolTip(f"Opens Strava's upload page and shows this ride's FIT in {FILE_MANAGER}")
         self.strava_btn.setFixedHeight(40)
         self.strava_btn.clicked.connect(lambda *_: open_strava_upload(self._fit_path))
         done = QPushButton("Done")
@@ -728,12 +727,8 @@ class SummaryView(QWidget):
 
     @staticmethod
     def _reveal(path: Path | None) -> None:
-        if path is None:
-            return
-        try:
-            subprocess.Popen(["open", "-R", str(path)])
-        except Exception:
-            pass
+        if path is not None:
+            reveal_file(path)
 
     def _reveal_image(self) -> None:
         self._reveal(self._png_path)

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -25,7 +24,7 @@ from PySide6.QtWidgets import (
 from .. import __version__, physics, settings
 from ..settings import DEFAULT_RIDES_DIR, DEFAULT_WORKOUTS_DIR
 from . import theme
-from .widgets import ToggleSwitch
+from .widgets import ToggleSwitch, reveal_file
 
 
 def _title_label(text: str) -> QLabel:
@@ -413,7 +412,4 @@ class SettingsView(QWidget):
     def _show_log(self) -> None:
         path = settings.log_dir() / settings.LOG_FILE_NAME
         target = path if path.exists() else settings.log_dir()
-        try:
-            subprocess.Popen(["open", "-R", str(target)])
-        except Exception:
-            pass
+        reveal_file(target)
