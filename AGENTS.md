@@ -174,7 +174,7 @@ Behaviours worth preserving:
   `None` = not computed yet, filled once from the FIT by `ResultsLog.fill_missing_traces` on refresh.
   Past rides has name search and a persisted sort (`rides_view.sort_rides`, `settings.get_rides_sort`). Rows open the summary on click; other actions live in a `QMenu` (styled via `theme.MENU_QSS`,
   set on the menu itself because the row's transparent stylesheet would cascade into the popup).
-- Deleting a ride (Past rides) moves its FIT + PNG to the macOS Trash and removes it from `results.json`;
+- Deleting a ride (Past rides) moves its FIT + PNG to the Trash (Recycle Bin on Windows) and removes it from `results.json`;
   the FIT must go too or `backfill_from_fit_dir` would re-import it.
 - File naming: `YYYYMMDD-HHMMSS__<slug>.fit` with a matching `.png` share image.
 

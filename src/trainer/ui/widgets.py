@@ -751,6 +751,7 @@ def play_system_sound(name: str) -> None:
 
 
 FILE_MANAGER = {"darwin": "Finder", "win32": "File Explorer"}.get(sys.platform, "your file manager")
+TRASH = "Recycle Bin" if sys.platform == "win32" else "Trash"
 
 
 def reveal_file(path: Path) -> None:

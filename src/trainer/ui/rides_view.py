@@ -30,7 +30,7 @@ from ..recording.results import ResultsLog, RideResult
 from ..workout.library import match_workout
 from ..workout.model import Workout
 from . import theme
-from .widgets import FILE_MANAGER, PowerSparkline, open_strava_upload, reveal_file
+from .widgets import FILE_MANAGER, TRASH, PowerSparkline, open_strava_upload, reveal_file
 
 log = logging.getLogger(__name__)
 
@@ -341,7 +341,7 @@ def delete_ride(parent: QWidget, rides_dir: Path, results_log: ResultsLog, resul
     box = QMessageBox(parent)
     box.setWindowTitle("Delete ride?")
     box.setText(f"Delete \u201c{result.workout_name}\u201d from {when}?")
-    box.setInformativeText("Its FIT file and share image will be moved to the Trash.")
+    box.setInformativeText(f"Its FIT file and share image will be moved to the {TRASH}.")
     delete = box.addButton("Delete ride", QMessageBox.DestructiveRole)
     delete.setProperty("danger", True)
     cancel = box.addButton("Cancel", QMessageBox.RejectRole)
@@ -355,9 +355,9 @@ def delete_ride(parent: QWidget, rides_dir: Path, results_log: ResultsLog, resul
         # otherwise backfill would re-import the ride on next start.
         for p in (fit, fit.with_suffix(".png")):
             if p.exists() and not QFile.moveToTrash(str(p)):
-                log.warning("Could not move %s to the Trash", p)
+                log.warning("Could not move %s to the %s", p, TRASH)
                 if p.suffix == ".fit":
-                    QMessageBox.warning(parent, "Delete failed", f"Could not move {p.name} to the Trash.")
+                    QMessageBox.warning(parent, "Delete failed", f"Could not move {p.name} to the {TRASH}.")
                     return False
     results_log.remove(result)
     return True
