@@ -13,8 +13,10 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
   `MainWindow._setup_dev_mode`). Normal runs are unaffected.
 - `uv run trainer-build` (`trainer.build`, PyInstaller from the `dev` group) builds the standalone app from
   `packaging/indoor-trainer.spec` into `dist/` (`.app` with the Bluetooth `Info.plist` key on macOS, plus a
-  drag-to-Applications `Indoor-Trainer-<version>.dmg` made with `hdiutil`). Build on
-  each target OS.
+  drag-to-Applications `Indoor-Trainer-<version>.dmg` made with `hdiutil`; a folder plus
+  `Indoor-Trainer-<version>-windows.zip` on Windows). Build on each target OS.
+- `.github/workflows/windows-build.yml` (pushes to `main` and `build/**`, or run by hand) builds the Windows
+  zip and runs the packaged exe with `--self-check` (`trainer.selfcheck`), which has no real Bluetooth.
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
 - The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
   and Settings shows it.
@@ -64,7 +66,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `settings.py` | `QSettings` getters/setters with defaults (rides/workouts folders, FTP) |
 | `keep_awake.py` | Prevents system/display sleep during a ride (`caffeinate -w <pid>` on macOS, `SetThreadExecutionState` on Windows) |
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
-| `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback |
+| `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback. Subscribes to control point answers before the first command (FTMS requires it); a refusal raises `TrainerRefused`, a trainer that never answers is written to without waiting |
 | `ble/hrm.py` | `HrmClient`: standard HR service (0x180D) scan/connect/notify; same drop-callback pattern |
 | `workout/model.py` | `Step` (`steady`/`ramp`/`free`, %FTP targets) and `Workout` dataclasses, versioned JSON round-trip |
 | `workout/library.py` | `WorkoutLibrary`: one JSON per workout in `workouts/` (filename = slug of name); lists/imports bundled examples from `workout-examples/` |

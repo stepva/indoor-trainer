@@ -18,6 +18,20 @@ from .ui.main_window import MainWindow
 APP_NAME = "Indoor Trainer"
 
 
+def make_app() -> QApplication:
+    app = QApplication(sys.argv)
+    app.setApplicationName(APP_NAME)
+    app.setApplicationDisplayName(APP_NAME)
+    app.setWindowIcon(make_icon())
+    app.setStyle("Fusion")
+
+    f = QFont()
+    f.setPointSize(13)
+    app.setFont(f)
+    app.setStyleSheet(theme.QSS)
+    return app
+
+
 def main() -> None:
     settings.migrate_legacy_dirs()
     workouts_dir = settings.get_workouts_dir()
@@ -43,16 +57,7 @@ def main() -> None:
 
     sys.excepthook = _log_uncaught
 
-    app = QApplication(sys.argv)
-    app.setApplicationName(APP_NAME)
-    app.setApplicationDisplayName(APP_NAME)
-    app.setWindowIcon(make_icon())
-    app.setStyle("Fusion")
-
-    f = QFont()
-    f.setPointSize(13)
-    app.setFont(f)
-    app.setStyleSheet(theme.QSS)
+    app = make_app()
 
     loop = qasync.QEventLoop(app)
     asyncio.set_event_loop(loop)

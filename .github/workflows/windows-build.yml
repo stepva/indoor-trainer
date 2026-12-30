@@ -1,0 +1,52 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main, "build/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON: "3.11"
+  UV_LOCKED: "1"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync
+      - run: uv run trainer-build
+      - name: Check the zipped app
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-Item dist/*-windows.zip) unzipped
+          $exe = "unzipped/Indoor Trainer/Indoor Trainer.exe"
+          $check = Start-Process $exe -ArgumentList "--self-check", "check" -PassThru
+          if (-not $check.WaitForExit(120000)) { $check.Kill(); throw "Self-check hung" }
+          Get-Content check/report.txt
+          if ($check.ExitCode -ne 0) { throw "Self-check failed" }
+          # And started the way a user does: it must stay open.
+          $app = Start-Process $exe -PassThru
+          if ($app.WaitForExit(10000)) { throw "The app closed by itself (exit code $($app.ExitCode))" }
+          $app.Kill()
+          $log = "$env:LOCALAPPDATA/Indoor Trainer/Logs/trainer.log"
+          if (Select-String -Path $log -Pattern "ERROR|CRITICAL|Traceback") { Get-Content $log; throw "Errors in the log" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: self-check
+          path: check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Indoor-Trainer-windows
+          path: dist/*-windows.zip
+          if-no-files-found: error

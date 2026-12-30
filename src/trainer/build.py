@@ -3,7 +3,7 @@
     uv run trainer-build
 
 Output: dist/Indoor Trainer.app plus dist/Indoor-Trainer-<version>.dmg (drag-to-Applications
-installer) on macOS, dist/Indoor Trainer/ on Windows. Must be run on the OS you're building for.
+installer) on macOS, dist/Indoor Trainer/ plus dist/Indoor-Trainer-<version>-windows.zip on Windows. Must be run on the OS you're building for.
 """
 
 from __future__ import annotations
@@ -56,6 +56,12 @@ def _write_dmg(app: Path) -> Path:
     return dmg
 
 
+def _write_zip(folder: Path) -> Path:
+    """Zip the Windows app folder, keeping the folder so it unpacks to one place."""
+    base = DIST / f"{NAME.replace(' ', '-')}-{__version__}-windows"
+    return Path(shutil.make_archive(str(base), "zip", root_dir=folder.parent, base_dir=folder.name))
+
+
 def main() -> None:
     try:
         import PyInstaller.__main__
@@ -75,6 +81,8 @@ def main() -> None:
     if sys.platform == "darwin" and shutil.which("hdiutil"):
         dmg = _write_dmg(DIST / f"{NAME}.app")
         print(f"Disk image: {dmg}")
+    elif sys.platform == "win32":
+        print(f"Zip: {_write_zip(DIST / NAME)}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,96 @@
+"""Check that a packaged build works on a machine with no trainer (used by CI).
+
+    "Indoor Trainer.exe" --self-check <folder>
+
+Imports templates, writes and reads back a FIT file, opens the real window and starts a Bluetooth
+scan, all on throwaway data. Writes report.txt and screenshots to the folder; exit code 0 = passed.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+
+async def _check_bluetooth() -> str:
+    from bleak import BleakClient
+    from bleak.exc import BleakBluetoothNotAvailableError
+
+    from .ble.ftms import FtmsClient
+
+    BleakClient("00:11:22:33:44:55")  # loads the OS backend for connections
+    try:
+        found = await FtmsClient.scan(timeout=2.0)
+    except BleakBluetoothNotAvailableError as exc:
+        return f"loaded, but this machine has no usable Bluetooth ({exc.args[0]})"
+    return f"scan worked, {len(found)} trainer(s)"
+
+
+async def _run(out: Path, data: Path, report: list[str]) -> None:
+    from .recording.fit_writer import write_fit
+    from .recording.recorder import Record
+    from .recording.results import ftp_from_fit
+    from .ui.main_window import MainWindow
+    from .workout.library import WorkoutLibrary
+
+    rides, workouts = data / "Rides", data / "Workouts"
+    rides.mkdir()
+    library = WorkoutLibrary(workouts)
+    examples = library.available_examples()
+    assert examples, "no bundled workout templates"
+    library.import_examples(examples)
+    report.append(f"templates: {len(examples)}")
+
+    records = [
+        Record(t_s=float(t), power_w=200, cadence_rpm=90, speed_kph=30.0, hr_bpm=140, distance_m=t * 8.3,
+               target_w=200, step_idx=0)
+        for t in range(1, 61)
+    ]  # fmt: skip
+    fit = rides / "check.fit"
+    write_fit(out_path=fit, workout=examples[0], started_at_unix=time.time(), records=records, ftp_w=250)
+    assert ftp_from_fit(fit) == 250, "FIT file didn't read back"
+    report.append("fit: ok")
+
+    window = MainWindow(workouts_dir=workouts, rides_dir=rides)
+    window.show()
+    await asyncio.sleep(1)
+    window.grab().save(str(out / "library.png"))
+    window._open_ride(examples[0])
+    await asyncio.sleep(1)
+    window.grab().save(str(out / "ride.png"))
+    report.append("window: ok")
+
+    report.append(f"bluetooth: {await _check_bluetooth()}")
+    window.close()
+
+
+def main(out: Path) -> int:
+    out.mkdir(parents=True, exist_ok=True)
+    report: list[str] = []
+    ok = False
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        os.environ["TRAINER_SETTINGS_DIR"] = tmp  # never the user's real settings
+        try:
+            import qasync
+
+            from .app import make_app
+
+            app = make_app()
+            app.setQuitOnLastWindowClosed(False)
+            loop = qasync.QEventLoop(app)
+            asyncio.set_event_loop(loop)
+            with loop:
+                loop.run_until_complete(asyncio.wait_for(_run(out, Path(tmp), report), 60))
+            ok = True
+        except Exception:
+            report.append(traceback.format_exc())
+    report.append("PASSED" if ok else "FAILED")
+    (out / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+    if sys.stdout:  # None in a windowed build
+        print("\n".join(report))
+    return 0 if ok else 1
