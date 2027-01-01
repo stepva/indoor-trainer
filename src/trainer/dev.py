@@ -2,7 +2,7 @@
 
     uv run trainer-dev
 
-Restarts on saved .py changes under src/, or when the app exits with
+Restarts once saved .py changes under src/ have settled for QUIET_S, or when the app exits with
 RESTART_EXIT_CODE (Cmd+R inside the app). Closing the window stops the
 launcher.
 """
@@ -13,10 +13,14 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 RESTART_EXIT_CODE = 75
 ENV_FLAG = "TRAINER_DEV"
+# Restart only after this long without another save, so a burst of edits causes one restart.
+# Not done with watchfiles' own options: its `debounce` is a maximum, and a long `step` delays Cmd+R.
+QUIET_S = 2.0
 
 SRC = Path(__file__).resolve().parents[1]
 
@@ -48,6 +52,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # still stop the child
     proc = _start(env)
     reported = False
+    changed: set[str] = set()
+    last_change = 0.0
     try:
         for changes in watch(
             SRC,
@@ -61,10 +67,12 @@ def main() -> None:
                 print("[dev] app closed, exiting.", flush=True)
                 return
             if changes:
-                names = ", ".join(sorted({Path(p).name for _, p in changes}))
-                print(f"[dev] changed: {names}; restarting…", flush=True)
-            elif code == RESTART_EXIT_CODE:
+                changed |= {Path(p).name for _, p in changes}
+                last_change = time.monotonic()
+            if code == RESTART_EXIT_CODE:
                 print("[dev] restart requested…", flush=True)
+            elif changed and time.monotonic() - last_change >= QUIET_S:
+                print(f"[dev] changed: {', '.join(sorted(changed))}; restarting…", flush=True)
             else:
                 if code is not None and not reported:
                     print(f"[dev] app exited with code {code}; waiting for a change.", flush=True)
@@ -72,6 +80,7 @@ def main() -> None:
                 continue
             _stop(proc)
             reported = False
+            changed.clear()
             proc = _start(env)
     except KeyboardInterrupt:
         pass
