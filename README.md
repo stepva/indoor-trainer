@@ -50,6 +50,15 @@ editing mid-ride.
    summary for any past ride from **Past rides → Summary**.
 7. Drag the `.fit` into Garmin Connect (Activities → Upload) or Strava (Upload → File).
 
+### Importing old Zwift rides
+
+If Zwift was used on this computer, its rides can be added to **Past rides**:
+
+```bash
+uv run python scripts/import_zwift.py            # preview, changes nothing
+uv run python scripts/import_zwift.py --write    # import (close the app first)
+```
+
 ## Workout format
 
 Each workout is a JSON file in your workouts folder. Targets are **percent of FTP** (`88` = 88%),

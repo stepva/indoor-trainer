@@ -30,6 +30,8 @@ and exports `.fit` activities plus a shareable summary image. Single user; no ac
   `TRAINER_SETTINGS_DIR=<dir>` to point it at `<dir>/indoor-trainer.ini`.
 - README screenshots (`docs/screenshots/`) come from `uv run python scripts/screenshots.py`: the real window on
   temporary folders and settings with a simulated ride. Rerun it on macOS after visible UI changes.
+- `scripts/import_zwift.py` converts Zwift's local FIT files into ours (preview unless `--write`). Zwift's quirks
+  (junk after text fields, pauses, HR 0) are handled there on purpose, not in the app.
 - CI (`.github/workflows/ci.yml`, pushes to `main` and PRs) runs the ruff checks on Linux and pytest on Windows
   and Linux with Python 3.11. macOS runners are slow, so run pytest locally on a Mac before pushing.
 - BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
