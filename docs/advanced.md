@@ -78,11 +78,11 @@ A Mac build only runs on the kind of processor it was built on, so build on Appl
 To publish a version:
 
 1. Set `__version__` in `src/trainer/__init__.py` (it names the files and shows in Settings) and push to `main`.
-2. Mac: run `uv run trainer-build`.
-3. Windows: download `Indoor-Trainer-windows` from the latest **Windows build** run on GitHub's Actions tab.
-   GitHub wraps it in an extra zip; the file to share is the one inside. Or run `uv run trainer-build` on a Windows PC.
-4. Try both files, ideally on computers that have never had the app, including connecting a trainer.
-5. Create a GitHub release with a new tag (`v<version>`) and attach both files.
+2. On GitHub's Actions tab, download `Indoor-Trainer-mac` from the latest **Mac build** run and
+   `Indoor-Trainer-windows` from the latest **Windows build** run. GitHub wraps each in an extra zip; the file to
+   share is the one inside. Or run `uv run trainer-build` on each system.
+3. Try both files, ideally on computers that have never had the app, including connecting a trainer.
+4. Create a GitHub release with a new tag (`v<version>`) and attach both files.
 
 The apps aren't signed with paid Apple or Microsoft certificates, so people see a security warning the first time
 they open them. The README's install steps cover that.

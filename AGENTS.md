@@ -16,8 +16,9 @@ running from source, dev mode and the release steps.
   `packaging/indoor-trainer.spec` into `dist/` (`.app` with the Bluetooth `Info.plist` key on macOS, plus a
   drag-to-Applications `Indoor-Trainer-<version>.dmg` made with `hdiutil`; a folder plus
   `Indoor-Trainer-<version>-windows.zip` on Windows). Build on each target OS.
-- `.github/workflows/windows-build.yml` (pushes to `main` and `build/**`, or run by hand) builds the Windows
-  zip and runs the packaged exe with `--self-check` (`trainer.selfcheck`), which has no real Bluetooth.
+- `.github/workflows/windows-build.yml` and `mac-build.yml` (pushes to `main` and `build/**`, or run by hand) build
+  the Windows zip and the Apple Silicon dmg and run the packaged app with `--self-check` (`trainer.selfcheck`),
+  which has no real Bluetooth.
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
 - The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
   and Settings shows it.

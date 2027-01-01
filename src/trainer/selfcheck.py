@@ -1,6 +1,7 @@
 """Check that a packaged build works on a machine with no trainer (used by CI).
 
     "Indoor Trainer.exe" --self-check <folder>
+    "Indoor Trainer.app/Contents/MacOS/Indoor Trainer" --self-check <folder>
 
 Imports templates, writes and reads back a FIT file, opens the real window and starts a Bluetooth
 scan, all on throwaway data. Writes report.txt and screenshots to the folder; exit code 0 = passed.
@@ -25,7 +26,11 @@ async def _check_bluetooth() -> str:
 
     BleakClient("00:11:22:33:44:55")  # loads the OS backend for connections
     try:
-        found = await FtmsClient.scan(timeout=2.0)
+        # macOS never answers while its permission prompt is open, and CI has nobody to click it.
+        limit = 15 if sys.platform == "darwin" else None
+        found = await asyncio.wait_for(FtmsClient.scan(timeout=2.0), limit)
+    except TimeoutError:
+        return "loaded, but macOS didn't answer (permission prompt?)"
     except BleakBluetoothNotAvailableError as exc:
         return f"loaded, but this machine has no usable Bluetooth ({exc.args[0]})"
     return f"scan worked, {len(found)} trainer(s)"

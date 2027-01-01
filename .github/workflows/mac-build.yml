@@ -1,0 +1,56 @@
+name: Mac build
+
+on:
+  push:
+    branches: [main, "build/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON: "3.11"
+  UV_LOCKED: "1"
+
+jobs:
+  build:
+    runs-on: macos-latest # Apple Silicon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync
+      - run: uv run trainer-build
+      - name: Check the app in the disk image
+        run: |
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg"
+          test -L "$RUNNER_TEMP/dmg/Applications"
+          ditto "$RUNNER_TEMP/dmg/Indoor Trainer.app" "$RUNNER_TEMP/Indoor Trainer.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Indoor Trainer.app"
+          exe="$RUNNER_TEMP/Indoor Trainer.app/Contents/MacOS/Indoor Trainer"
+          lipo "$exe" -verify_arch arm64
+          # macOS has no `timeout`; perl's alarm carries over to the app and kills it if it hangs.
+          perl -e 'alarm 120; exec @ARGV' "$exe" --self-check check
+          # And started the way a user does: it must stay open.
+          "$exe" &
+          app=$!
+          sleep 10
+          kill "$app" || { echo "The app closed by itself"; exit 1; }
+          log="$HOME/Library/Logs/Indoor Trainer/trainer.log"
+          test -f "$log"
+          if grep -E "ERROR|CRITICAL|Traceback" "$log"; then cat "$log"; echo "Errors in the log"; exit 1; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: self-check-mac
+          path: check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Indoor-Trainer-mac
+          path: dist/*.dmg
+          if-no-files-found: error
