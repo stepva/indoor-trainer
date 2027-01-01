@@ -75,14 +75,20 @@ editing mid-ride.
 
 A Mac build only runs on the kind of processor it was built on, so build on Apple Silicon.
 
-To publish a version:
+Versions are dates, such as `2027.1.1` (a second one that day is `2027.1.1.2`). They are filled in when a release
+is built, so there is nothing to edit. Anything else calls itself a development version.
 
-1. Set `__version__` in `src/trainer/__init__.py` (it names the files and shows in Settings) and push to `main`.
-2. On GitHub's Actions tab, download `Indoor-Trainer-mac` from the latest **Mac build** run and
-   `Indoor-Trainer-windows` from the latest **Windows build** run. GitHub wraps each in an extra zip; the file to
-   share is the one inside. Or run `uv run trainer-build` on each system.
-3. Try both files, ideally on computers that have never had the app, including connecting a trainer.
-4. Create a GitHub release with a new tag (`v<version>`) and attach both files.
+To publish one:
+
+1. Push to `main`. On GitHub's Actions tab, open **Release** and click **Run workflow**.
+2. It builds and checks both apps, then adds a **draft** to the Releases page with the files and a list of the
+   commits since the last release. Tidy that list up: it's what people read before updating.
+3. Download both files from the draft and try them, ideally on computers that have never had the app, including
+   connecting a trainer.
+4. Click **Publish release**. Installed copies show an update notice within a day. Leave **Set as a pre-release**
+   off, or they won't.
+
+If something is wrong, delete the draft, fix it and run **Release** again.
 
 The apps aren't signed with paid Apple or Microsoft certificates, so people see a security warning the first time
 they open them. The README's install steps cover that.

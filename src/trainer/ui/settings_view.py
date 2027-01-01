@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, physics, settings
 from ..settings import DEFAULT_RIDES_DIR, DEFAULT_WORKOUTS_DIR
+from ..updates import is_release
 from . import theme
 from .widgets import ToggleSwitch, reveal_file
 
@@ -235,6 +236,20 @@ class SettingsView(QWidget):
         root.addWidget(storage)
         root.addSpacing(16)
 
+        # Updates
+        root.addWidget(_group_title("Updates"))
+        updates_card = _Card()
+        self.check_updates_check = ToggleSwitch()
+        self.check_updates_check.setChecked(settings.get_check_updates())
+        self.check_updates_check.toggled.connect(settings.set_check_updates)
+        updates_card.add_row(
+            "Check for updates",
+            "Asks GitHub once a day, when the app starts, if there's a newer version. No ride data is sent.",
+            self.check_updates_check,
+        )
+        root.addWidget(updates_card)
+        root.addSpacing(16)
+
         # Advanced
         root.addWidget(_group_title("Advanced"))
         advanced = _Card()
@@ -310,7 +325,7 @@ class SettingsView(QWidget):
         )
         root.addWidget(danger)
         root.addSpacing(16)
-        version = _hint_label(f"Indoor Trainer {__version__}")
+        version = _hint_label(f"Indoor Trainer {__version__ if is_release() else '(development version)'}")
         version.setAlignment(Qt.AlignCenter)
         version.setTextInteractionFlags(Qt.TextSelectableByMouse)
         root.addWidget(version)
@@ -379,6 +394,9 @@ class SettingsView(QWidget):
         self.show_hr_check.blockSignals(True)
         self.show_hr_check.setChecked(True)
         self.show_hr_check.blockSignals(False)
+        self.check_updates_check.blockSignals(True)
+        self.check_updates_check.setChecked(True)
+        self.check_updates_check.blockSignals(False)
         for spin, default in self._physics_spins:
             spin.blockSignals(True)
             spin.setValue(default)

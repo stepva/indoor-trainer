@@ -5,7 +5,8 @@ trainer over Bluetooth (FTMS), drives it in **ERG mode** through a ready-made
 workout or one you build yourself, optionally records HR from a **Garmin watch** broadcasting over
 BLE, and exports a **.fit** file you can drag into Garmin Connect / Strava.
 
-No accounts, no cloud — everything stays on your computer.
+No accounts, no cloud — your rides stay on your computer. The app only goes online to ask GitHub once a day
+whether there's a newer version, which you can turn off in Settings.
 
 [![Riding an over-unders workout](docs/screenshots/ride.png)](docs/screenshots/ride.png)
 
@@ -33,6 +34,11 @@ Needs a Mac with Apple Silicon (M1 or later).
 2. Open the extracted folder and double-click **Indoor Trainer.exe**. Keep the files next to it together.
 3. If Windows says "Windows protected your PC", click **More info → Run anyway**: the app isn't signed.
 4. Turn Bluetooth on. Don't pair the trainer in Windows settings; the app finds it itself.
+
+### Updates
+
+When there's a newer version, a notice appears above your workouts. Click **Download**, then install it the same
+way as the first time, replacing the old one. Your rides, workouts and settings are kept.
 
 ## Workflow
 

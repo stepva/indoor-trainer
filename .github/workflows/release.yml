@@ -1,0 +1,92 @@
+name: Release
+
+# Builds both apps with today's date as the version and puts them in a draft release.
+# Nothing is public until someone clicks Publish on the draft.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # drafts are hidden from read-only tokens
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - name: Only release from main
+        if: github.ref != 'refs/heads/main'
+        run: echo "Releases are made from main, not $GITHUB_REF_NAME"; exit 1
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          today=$(date -u +%Y.%-m.%-d)
+          # A draft has no git tag yet, so look at both.
+          releases=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v$today" --jq '.[].ref | ltrimstr("refs/tags/")')
+          version=$today
+          n=1
+          while grep -qxF "v$version" <<< "$releases"$'\n'"$tags"; do
+            n=$((n + 1))
+            version=$today.$n
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version $version" >> "$GITHUB_STEP_SUMMARY"
+
+  mac:
+    needs: version
+    uses: ./.github/workflows/mac-build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  windows:
+    needs: version
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  draft:
+    needs: [version, mac, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for the list of changes
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Indoor-Trainer-*
+          path: files
+          merge-multiple: true
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          {
+            echo "## Changes"
+            echo
+            if previous=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null); then
+              git log --no-merges --reverse --format='- %s' "$previous..HEAD"
+            else
+              echo "First release."
+            fi
+            echo
+            echo "## Install"
+            echo
+            echo "See the [install steps](https://github.com/$GITHUB_REPOSITORY#install) for Mac and Windows."
+          } > notes.md
+          ls -l files
+          gh release create "v$VERSION" files/*.dmg files/*.zip \
+            --draft --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md >> "$GITHUB_STEP_SUMMARY"

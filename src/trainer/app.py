@@ -14,6 +14,7 @@ from . import settings
 from .icon import make_icon
 from .ui import theme
 from .ui.main_window import MainWindow
+from .updates import UpdateChecker
 
 APP_NAME = "Indoor Trainer"
 
@@ -64,6 +65,7 @@ def main() -> None:
 
     window = MainWindow(workouts_dir=workouts_dir, rides_dir=rides_dir)
     window.show()
+    UpdateChecker(window.library_view.refresh_update_notice, parent=window).start()
 
     with loop:
         loop.run_forever()

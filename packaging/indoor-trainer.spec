@@ -3,6 +3,8 @@
 import sys
 from pathlib import Path
 
+from trainer import __version__
+
 ROOT = Path(SPECPATH).parent
 NAME = "Indoor Trainer"
 # Written by trainer-build before PyInstaller runs; skipped if you run the spec directly.
@@ -33,7 +35,9 @@ if sys.platform == "darwin":
         name=f"{NAME}.app",
         bundle_identifier="com.indoor-trainer.app",
         icon=str(ICNS) if ICNS.exists() else None,
+        version=__version__,
         info_plist={
+            "CFBundleVersion": __version__,
             # Without this macOS kills the app the moment it touches Bluetooth.
             "NSBluetoothAlwaysUsageDescription": (
                 "Indoor Trainer uses Bluetooth to connect to your smart trainer "

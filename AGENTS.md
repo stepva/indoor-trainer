@@ -20,8 +20,9 @@ running from source, dev mode and the release steps.
   the Windows zip and the Apple Silicon dmg and run the packaged app with `--self-check` (`trainer.selfcheck`),
   which has no real Bluetooth.
 - Deps: bleak (BLE), PySide6 (UI), pyqtgraph, qasync (Qt + asyncio loop), fit-tool (FIT encode/decode).
-- The version lives only in `src/trainer/__init__.py` (`__version__`); `pyproject.toml` reads it via hatch
-  and Settings shows it.
+- Versions are dates (`2027.1.1`). `__version__` in `src/trainer/__init__.py` stays `0.0.0.dev0` in git;
+  `.github/workflows/release.yml` (run by hand, `main` only) picks the date, calls the two build workflows with it
+  and creates a draft release. `pyproject.toml` (via hatch), the spec, file names and Settings all read `__version__`.
 - Tests: `uv run pytest` (`tests/`, pure logic and file round-trips; no real BLE; `test_ble.py` runs the BLE clients against a fake `BleakClient`, `test_ride_view.py` drives the ride screen with fake sensors). `conftest.py`
   gives each test its own settings file via `TRAINER_SETTINGS_DIR`; `tests/helpers.py` has `make_records`. Lint with `uv run ruff check .` and
   `uv run ruff format .` (config in `pyproject.toml`). For UI changes also run a headless smoke test, constructing what you touched:
@@ -70,6 +71,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `app.py` | Entry point: legacy folder migration, logging, `QApplication`, Fusion style + QSS theme, qasync loop, opens `MainWindow` |
 | `icon.py` | Code-drawn app icon: window icon, plus `.icns`/`.ico` written by `trainer-build` into `build/icon/` for the spec |
 | `settings.py` | `QSettings` getters/setters with defaults (rides/workouts folders, FTP) |
+| `updates.py` | Daily check of GitHub's latest release (`UpdateChecker`, started only by `app.main`, never for development versions); the answer is kept in settings and the library shows a notice. Uses QtNetwork because a packaged Python can't find CA certificates |
 | `keep_awake.py` | Prevents system/display sleep during a ride (`caffeinate -w <pid>` on macOS, `SetThreadExecutionState` on Windows) |
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
 | `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback. Subscribes to control point answers before the first command (FTMS requires it); a refusal raises `TrainerRefused`, a trainer that never answers is written to without waiting |

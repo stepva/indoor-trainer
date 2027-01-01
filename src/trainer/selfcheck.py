@@ -17,6 +17,8 @@ import time
 import traceback
 from pathlib import Path
 
+from . import __version__
+
 
 async def _check_bluetooth() -> str:
     from bleak import BleakClient
@@ -36,12 +38,30 @@ async def _check_bluetooth() -> str:
     return f"scan worked, {len(found)} trainer(s)"
 
 
+async def _check_updates(window) -> str:
+    from PySide6.QtNetwork import QSslSocket
+
+    from . import updates
+
+    assert QSslSocket.supportsSsl(), "no TLS, so update checks can't work"
+    answered = asyncio.Event()
+    checker = updates.UpdateChecker(answered.set, parent=window)
+    checker.start("0")  # older than any release, so development builds ask too
+    try:
+        await asyncio.wait_for(answered.wait(), updates.TIMEOUT_MS / 1000 + 2)
+    except TimeoutError:
+        return "no answer from GitHub (offline or rate limited?)"
+    return "GitHub answered"
+
+
 async def _run(out: Path, data: Path, report: list[str]) -> None:
     from .recording.fit_writer import write_fit
     from .recording.recorder import Record
     from .recording.results import ftp_from_fit
     from .ui.main_window import MainWindow
     from .workout.library import WorkoutLibrary
+
+    report.append(f"version: {__version__}")
 
     rides, workouts = data / "Rides", data / "Workouts"
     rides.mkdir()
@@ -71,6 +91,7 @@ async def _run(out: Path, data: Path, report: list[str]) -> None:
     report.append("window: ok")
 
     report.append(f"bluetooth: {await _check_bluetooth()}")
+    report.append(f"updates: {await _check_updates(window)}")
     window.close()
 
 

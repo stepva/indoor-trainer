@@ -50,6 +50,10 @@ _TRAINER_ADDR_KEY = "trainer_address"
 _TRAINER_NAME_KEY = "trainer_name"
 _AUTO_CONNECT_KEY = "auto_connect"
 _COUNTDOWN_KEY = "countdown_s"
+_CHECK_UPDATES_KEY = "check_updates"
+_LATEST_VERSION_KEY = "latest_version"
+_UPDATES_CHECKED_KEY = "updates_checked_at"
+_DISMISSED_VERSION_KEY = "dismissed_version"
 _MASS_KEY = "physics_mass_kg"
 _CDA_KEY = "physics_cda"
 _CRR_KEY = "physics_crr"
@@ -218,6 +222,10 @@ def reset_all() -> None:
         _CRR_KEY,
         _COUNTDOWN_KEY,
         _AUTO_CONNECT_KEY,
+        _CHECK_UPDATES_KEY,
+        _LATEST_VERSION_KEY,
+        _UPDATES_CHECKED_KEY,
+        _DISMISSED_VERSION_KEY,
         _LIBRARY_SORT_KEY,
         _LIBRARY_SORT_REV_KEY,
         _RIDES_SORT_KEY,
@@ -311,6 +319,44 @@ def get_auto_connect() -> bool:
 def set_auto_connect(enabled: bool) -> None:
     s = _store()
     s.setValue(_AUTO_CONNECT_KEY, bool(enabled))
+    s.sync()
+
+
+def get_check_updates() -> bool:
+    """Ask GitHub once a day whether there's a newer version."""
+    return _store().value(_CHECK_UPDATES_KEY, True, type=bool)
+
+
+def set_check_updates(enabled: bool) -> None:
+    s = _store()
+    s.setValue(_CHECK_UPDATES_KEY, bool(enabled))
+    s.sync()
+
+
+def get_latest_version() -> str:
+    """The newest published version as of the last check, or ""."""
+    return _store().value(_LATEST_VERSION_KEY, "", type=str)
+
+
+def get_updates_checked_at() -> float:
+    return _store().value(_UPDATES_CHECKED_KEY, 0.0, type=float)
+
+
+def set_latest_version(version: str, checked_at: float) -> None:
+    s = _store()
+    s.setValue(_LATEST_VERSION_KEY, version)
+    s.setValue(_UPDATES_CHECKED_KEY, float(checked_at))
+    s.sync()
+
+
+def get_dismissed_version() -> str:
+    """The version whose update notice was closed, or ""."""
+    return _store().value(_DISMISSED_VERSION_KEY, "", type=str)
+
+
+def set_dismissed_version(version: str) -> None:
+    s = _store()
+    s.setValue(_DISMISSED_VERSION_KEY, version)
     s.sync()
 
 

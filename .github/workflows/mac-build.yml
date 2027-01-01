@@ -4,12 +4,18 @@ on:
   push:
     branches: [main, "build/**"]
   workflow_dispatch:
+  workflow_call: # from release.yml
+    inputs:
+      version:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: in a release that is the caller's name, so the two builds would cancel each other.
+  group: mac-build-${{ github.ref }}-${{ inputs.version }}
   cancel-in-progress: true
 
 env:
@@ -23,6 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
+      - name: Set the release version
+        if: inputs.version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          perl -pi -e 's/^__version__ = .*/__version__ = "$ENV{VERSION}"/' src/trainer/__init__.py
+          grep -F "\"$VERSION\"" src/trainer/__init__.py
       - run: uv sync
       - run: uv run trainer-build
       - name: Check the app in the disk image
@@ -44,6 +58,13 @@ jobs:
           log="$HOME/Library/Logs/Indoor Trainer/trainer.log"
           test -f "$log"
           if grep -E "ERROR|CRITICAL|Traceback" "$log"; then cat "$log"; echo "Errors in the log"; exit 1; fi
+      - name: Check the app knows its version
+        if: inputs.version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          grep -F "version: $VERSION" check/report.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with:
