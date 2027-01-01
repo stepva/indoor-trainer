@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
 from .. import settings
 from ..recording.autosave import recover_autosaves
@@ -22,6 +22,7 @@ from ..workout.library import WorkoutLibrary, match_workout
 from ..workout.model import Workout
 from .builder_view import WorkoutBuilderView
 from .library_view import LibraryView
+from .nav_bar import NavBar
 from .ride_view import RideView
 from .rides_view import RidesView, delete_ride
 from .settings_view import SettingsView
@@ -43,21 +44,32 @@ class MainWindow(QMainWindow):
         backfill_from_fit_dir(self.results_log, rides_dir)  # import pre-log FIT rides
 
         self.stack = QStackedWidget()
-        self.setCentralWidget(self.stack)
+        self.nav = NavBar(
+            [
+                ("Workouts", self._show_library),
+                ("Past rides", self._show_rides),
+                ("Settings", self._show_settings),
+            ]
+        )
+        central = QWidget()
+        col = QVBoxLayout(central)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(0)
+        col.addWidget(self.nav)
+        col.addWidget(self.stack, 1)
+        self.setCentralWidget(central)
 
         self.library_view = LibraryView(
             self.library,
             on_start=self._open_ride,
             on_edit=self._open_builder,
-            on_rides=self._show_rides,
-            on_settings=self._show_settings,
             results_log=self.results_log,
         )
         self.stack.addWidget(self.library_view)
 
         self.ride_view = RideView(
             rides_dir,
-            on_back=self._show_library,
+            on_back=self._show_last_tab,
             results_log=self.results_log,
             on_finished=self._show_ride_summary,
         )
@@ -66,14 +78,13 @@ class MainWindow(QMainWindow):
         self.rides_view = RidesView(
             self.results_log,
             rides_dir,
-            on_back=self._show_library,
             on_summary=self._open_past_summary,
             list_workouts=self.library.list,
             on_ride_again=self._open_ride,
         )
         self.stack.addWidget(self.rides_view)
 
-        self.summary_view = SummaryView(on_done=self._show_library, on_discard=self._discard_finished_ride)
+        self.summary_view = SummaryView(on_done=self._show_last_tab, on_discard=self._discard_finished_ride)
         self.stack.addWidget(self.summary_view)
         self._rides_dir = rides_dir
         self._finished_ride: FinishedRide | None = None
@@ -81,14 +92,17 @@ class MainWindow(QMainWindow):
         self.settings_view = SettingsView(
             rides_dir,
             workouts_dir,
-            on_back=self._show_library,
             on_rides_dir_changed=self._change_rides_dir,
             on_workouts_dir_changed=self._change_workouts_dir,
         )
         self.stack.addWidget(self.settings_view)
 
+        self._tabs = [self.library_view, self.rides_view, self.settings_view]
+        self._last_tab = 0
+        self.stack.currentChanged.connect(self._screen_changed)
         self._builder_view: WorkoutBuilderView | None = None
         self._show_library()
+        self._screen_changed(0)  # the library was already current, so no signal
         if os.environ.get("TRAINER_DEV"):
             self._setup_dev_mode()
 
@@ -101,6 +115,19 @@ class MainWindow(QMainWindow):
             app.quit()
 
         QShortcut(QKeySequence("Ctrl+R"), self, activated=restart)
+
+    def _screen_changed(self, _index: int) -> None:
+        """Tabs only show on the main screens, so a live ride can't be left by a stray click."""
+        screen = self.stack.currentWidget()
+        on_tab = screen in self._tabs
+        self.nav.setVisible(on_tab)
+        if on_tab:
+            self._last_tab = self._tabs.index(screen)
+            self.nav.set_current(self._last_tab)
+
+    def _show_last_tab(self) -> None:
+        """Back to the tab a ride or summary was opened from."""
+        (self._show_library, self._show_rides, self._show_settings)[self._last_tab]()
 
     def _show_library(self) -> None:
         self.library_view.refresh()
@@ -189,7 +216,7 @@ class MainWindow(QMainWindow):
             return
         if delete_ride(self, self._rides_dir, self.results_log, ride.result):
             self._finished_ride = None
-            self._show_library()
+            self._show_last_tab()
 
     def _offer_ftp_update(self, ride: FinishedRide) -> None:
         """After an FTP test, offer to adopt the estimated FTP as the setting."""

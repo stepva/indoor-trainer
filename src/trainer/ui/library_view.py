@@ -280,8 +280,6 @@ class LibraryView(QWidget):
         library: WorkoutLibrary,
         on_start: Callable[[Workout], None],
         on_edit: Callable[[Workout | None], None],
-        on_rides: Callable[[], None] | None = None,
-        on_settings: Callable[[], None] | None = None,
         results_log: ResultsLog | None = None,
     ) -> None:
         super().__init__()
@@ -289,41 +287,11 @@ class LibraryView(QWidget):
         self._results_log = results_log
         self._on_start = on_start
         self._on_edit = on_edit
-        self._on_rides = on_rides
 
         root = QVBoxLayout(self)
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
-        # Header
-        header = QHBoxLayout()
-        title = QLabel("Workouts")
-        title.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 24px; font-weight: 700; background: transparent;"
-        )
-        header.addWidget(title)
-        header.addStretch(1)
-        reload_btn = QPushButton("↻ Reload")
-        reload_btn.setMinimumHeight(36)
-        reload_btn.setToolTip("Re-read the workouts folder")
-        reload_btn.clicked.connect(lambda *_: self.refresh())
-        header.addWidget(reload_btn)
-        if self._on_rides is not None:
-            rides_btn = QPushButton("Past rides")
-            rides_btn.setMinimumHeight(36)
-            rides_btn.clicked.connect(lambda *_: self._on_rides())
-            header.addWidget(rides_btn)
-        if on_settings is not None:
-            settings_btn = QPushButton("Settings")
-            settings_btn.setMinimumHeight(36)
-            settings_btn.clicked.connect(lambda *_: on_settings())
-            header.addWidget(settings_btn)
-        new_btn = QPushButton("+ New workout")
-        new_btn.setProperty("primary", True)
-        new_btn.setMinimumHeight(36)
-        new_btn.clicked.connect(lambda *_: self._on_edit(None))
-        header.addWidget(new_btn)
-        root.addLayout(header)
         root.addWidget(self._build_update_notice())
 
         self.search = QLineEdit()
@@ -352,6 +320,16 @@ class LibraryView(QWidget):
         search_row.addWidget(self.search, 1)
         search_row.addWidget(self.sort_combo)
         search_row.addWidget(self.sort_dir_btn)
+        reload_btn = QPushButton("↻")
+        reload_btn.setFixedSize(40, 36)
+        reload_btn.setToolTip("Re-read the workouts folder")
+        reload_btn.clicked.connect(lambda *_: self.refresh())
+        search_row.addWidget(reload_btn)
+        new_btn = QPushButton("+ New workout")
+        new_btn.setProperty("primary", True)
+        new_btn.setMinimumHeight(36)
+        new_btn.clicked.connect(lambda *_: self._on_edit(None))
+        search_row.addWidget(new_btn)
         root.addLayout(search_row)
         QShortcut(QKeySequence.Find, self, activated=self._focus_search)
         QShortcut(QKeySequence(Qt.Key_Escape), self.search, activated=self.search.clear)

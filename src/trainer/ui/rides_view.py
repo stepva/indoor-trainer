@@ -188,7 +188,6 @@ class RidesView(QWidget):
         self,
         results_log: ResultsLog,
         rides_dir: Path,
-        on_back: Callable[[], None],
         on_summary: Callable[[RideResult], None] | None = None,
         list_workouts: Callable[[], list[Workout]] | None = None,
         on_ride_again: Callable[[Workout], None] | None = None,
@@ -204,24 +203,10 @@ class RidesView(QWidget):
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
-        header = QHBoxLayout()
-        header.setSpacing(10)
-        back = QPushButton("←")
-        back.setFixedSize(40, 36)
-        back.clicked.connect(on_back)
-        header.addWidget(back)
-        title = QLabel("Past rides")
-        title.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 24px; font-weight: 700; background: transparent;"
-        )
-        header.addWidget(title)
         self.count_label = QLabel("")
         self.count_label.setStyleSheet(
             f"color: {theme.TEXT_MUTED}; font-size: 13px; background: transparent;"
         )
-        header.addWidget(self.count_label)
-        header.addStretch(1)
-        root.addLayout(header)
 
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search rides by workout name")
@@ -247,6 +232,7 @@ class RidesView(QWidget):
         self._update_sort_dir_btn()
         search_row = QHBoxLayout()
         search_row.addWidget(self.search, 1)
+        search_row.addWidget(self.count_label)
         search_row.addWidget(self.sort_combo)
         search_row.addWidget(self.sort_dir_btn)
         root.addLayout(search_row)

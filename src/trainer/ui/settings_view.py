@@ -90,7 +90,6 @@ class SettingsView(QWidget):
         self,
         rides_dir: Path,
         workouts_dir: Path,
-        on_back: Callable[[], None],
         on_rides_dir_changed: Callable[[Path | None], None],
         on_workouts_dir_changed: Callable[[Path | None], None],
     ) -> None:
@@ -101,20 +100,6 @@ class SettingsView(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(20, 18, 20, 0)
         outer.setSpacing(14)
-
-        header = QHBoxLayout()
-        header.setSpacing(10)
-        back = QPushButton("←")
-        back.setFixedSize(40, 36)
-        back.clicked.connect(on_back)
-        header.addWidget(back)
-        title = QLabel("Settings")
-        title.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 24px; font-weight: 700; background: transparent;"
-        )
-        header.addWidget(title)
-        header.addStretch(1)
-        outer.addLayout(header)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)

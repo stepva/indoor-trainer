@@ -85,6 +85,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `recording/autosave.py` | Crash safety: hidden `.autosave__*.json` each minute; recovered into FIT + results at next start |
 | `recording/results.py` | `RideResult` + `ResultsLog` (`results.json` history), per-ride summaries, backfill/import from FIT files |
 | `ui/main_window.py` | `QStackedWidget` host: builds all screens, owns navigation and cross-screen actions |
+| `ui/nav_bar.py` | `NavBar`: the tabs (Workouts, Past rides, Settings) above the stack |
 | `ui/library_view.py` | Workout list with profile thumbnails; Start/Edit/Duplicate/Delete |
 | `ui/builder_view.py` | Workout editor: step table + live profile preview |
 | `ui/ride_view.py` | The live ride screen (see below) |
@@ -96,6 +97,8 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 
 Screens are wired by plain callbacks passed to constructors (`on_back`, `on_start`, `on_summary`, ...), not
 signals between screens. `MainWindow` is the only place that knows about more than one screen.
+The tab bar is hidden on the ride, builder and summary screens, so a live ride can't be left by a stray click; those
+have their own way out, and ride and summary return to the tab they were opened from (`_show_last_tab`).
 
 ## Workouts
 

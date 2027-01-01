@@ -42,7 +42,7 @@ way as the first time, replacing the old one. Your rides, workouts and settings 
 
 ## Workflow
 
-1. **Library tab**: pick a workout or click **+ New workout** to build one. **Workout templates** (bottom right) adds ready-made workouts (from `workout-examples/`) to your library.
+1. **Workouts tab**: pick a workout or click **+ New workout** to build one. **Workout templates** (bottom right) adds ready-made workouts (from `workout-examples/`) to your library.
 2. Click **Start ▶** to open the ride view.
 3. Click **Connect trainer** and pick your D500. (Make sure no other app — Zwift, MyHomeTrainer — is connected to it.)
 4. Click **Connect HR** and pick your Garmin. On the watch:
