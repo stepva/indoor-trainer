@@ -68,7 +68,7 @@ class WorkoutLibrary:
                 self.skipped.append((p.name, str(exc)))
                 log.warning(
                     "Skipping workout %s: %s. Regenerate it with targets as %% of FTP "
-                    "(see README 'Workout format').",
+                    "(see 'Workout format' in docs/advanced.md).",
                     p.name,
                     exc,
                 )
