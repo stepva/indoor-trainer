@@ -23,16 +23,6 @@ uv run trainer   # installs dependencies on first run
 On first launch macOS will ask for **Bluetooth** permission for the Python
 process — allow it (System Settings → Privacy & Security → Bluetooth).
 
-### Developing
-
-```bash
-uv run trainer-dev
-```
-
-Restarts the app whenever you save a `.py` file under `src/`. **Cmd+R** in the app restarts it on
-demand, and closing the window stops the launcher. The trainer and HR sensor need reconnecting after each restart, so avoid
-editing mid-ride.
-
 ## Workflow
 
 1. **Library tab**: pick a workout or click **+ New workout** to build one. **Workout templates** (bottom right) adds ready-made workouts (from `workout-examples/`) to your library.
@@ -50,40 +40,6 @@ editing mid-ride.
    summary for any past ride from **Past rides → Summary**.
 7. Drag the `.fit` into Garmin Connect (Activities → Upload) or Strava (Upload → File).
 
-### Importing old Zwift rides
-
-If Zwift was used on this computer, its rides can be added to **Past rides**:
-
-```bash
-uv run python scripts/import_zwift.py            # preview, changes nothing
-uv run python scripts/import_zwift.py --write    # import (close the app first)
-```
-
-## Workout format
-
-Each workout is a JSON file in your workouts folder. Targets are **percent of FTP** (`88` = 88%),
-converted to watts using your FTP setting when the ride starts. Step kinds:
-
-- `steady` — hold `target_pct` for `duration_s` seconds
-- `ramp`   — linearly interpolate from `ramp_from_pct` → `ramp_to_pct`
-- `free`   — no ERG target (still records data)
-
-```json
-{
-  "format": 2,
-  "name": "Sweet Spot Express",
-  "description": "One 20 minute block at 90% in half an hour.",
-  "steps": [
-    {"kind": "ramp",   "duration_s": 300,  "target_pct": null, "ramp_from_pct": 45,   "ramp_to_pct": 65,   "label": "Warmup"},
-    {"kind": "steady", "duration_s": 1200, "target_pct": 90,   "ramp_from_pct": null, "ramp_to_pct": null, "label": "Sweet Spot"},
-    {"kind": "steady", "duration_s": 300,  "target_pct": 45,   "ramp_from_pct": null, "ramp_to_pct": null, "label": "Cooldown"}
-  ]
-}
-```
-
-You can edit the JSON files directly or use the in-app builder. `description` is optional and shown in the
-template picker and under each workout in the library.
-
 ## Files
 
 By default everything lives in `~/Documents/Indoor Trainer/` (both folders can be changed in Settings):
@@ -91,9 +47,6 @@ By default everything lives in `~/Documents/Indoor Trainer/` (both folders can b
 - `Workouts/*.json` — your workout library
 - `Rides/*.fit`     — exported activities (upload these)
 - `Rides/*.png`     — share images for Strava (one per ride)
-
-Checkouts that already had rides or workouts in the project's `rides/` and `workouts/` folders keep
-using them (pinned once on first launch); use **Reset** in Settings to switch to the Documents folders.
 
 ## Notes
 
@@ -104,3 +57,7 @@ using them (pinned once on first launch); use **Reset** in Settings to switch to
 - Built for and used with the Van Rysel D500. Other smart trainers that support FTMS
   with ERG control may work, but they're untested.
 - ERG only by design.
+
+## More
+
+[Advanced guide](docs/advanced.md): importing old Zwift rides, the workout file format, and developing the app.
