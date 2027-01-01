@@ -3,7 +3,8 @@
 Local macOS desktop app (PySide6 + asyncio via qasync) that drives a Van Rysel D500 indoor trainer in
 **ERG mode** over BLE (FTMS), records heart rate from any BLE HR source (e.g. a Garmin in broadcast mode),
 and exports `.fit` activities plus a shareable summary image. Single user; no accounts, no cloud.
-`README.md` has the end-user workflow; `docs/advanced.md` has the Zwift import, workout file format and dev mode.
+`README.md` has installation and the end-user workflow; `docs/advanced.md` has the Zwift import, workout file format,
+running from source, dev mode and the release steps.
 
 ## Run / develop
 

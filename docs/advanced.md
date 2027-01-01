@@ -41,6 +41,19 @@ template picker and under each workout in the library.
 Checkouts that already had rides or workouts in the project's `rides/` and `workouts/` folders keep
 using them (pinned once on first launch); use **Reset** in Settings to switch to the Documents folders.
 
+## Run from source
+
+Needs [uv](https://docs.astral.sh/uv/) and Git.
+
+```bash
+git clone https://github.com/stepva/indoor-trainer.git
+cd indoor-trainer
+uv run trainer   # installs dependencies on first run
+```
+
+On first launch macOS will ask for **Bluetooth** permission for the Python
+process — allow it (System Settings → Privacy & Security → Bluetooth).
+
 ## Developing
 
 ```bash
@@ -50,3 +63,26 @@ uv run trainer-dev
 Restarts the app whenever you save a `.py` file under `src/`. **Cmd+R** in the app restarts it on
 demand, and closing the window stops the launcher. The trainer and HR sensor need reconnecting after each restart, so avoid
 editing mid-ride.
+
+## Build and release
+
+`uv run trainer-build` builds the standalone app into `dist/` for the system it runs on:
+
+| Built on | File to share |
+|---|---|
+| Mac | `Indoor-Trainer-<version>.dmg` |
+| Windows | `Indoor-Trainer-<version>-windows.zip` |
+
+A Mac build only runs on the kind of processor it was built on, so build on Apple Silicon.
+
+To publish a version:
+
+1. Set `__version__` in `src/trainer/__init__.py` (it names the files and shows in Settings) and push to `main`.
+2. Mac: run `uv run trainer-build`.
+3. Windows: download `Indoor-Trainer-windows` from the latest **Windows build** run on GitHub's Actions tab.
+   GitHub wraps it in an extra zip; the file to share is the one inside. Or run `uv run trainer-build` on a Windows PC.
+4. Try both files, ideally on computers that have never had the app, including connecting a trainer.
+5. Create a GitHub release with a new tag (`v<version>`) and attach both files.
+
+The apps aren't signed with paid Apple or Microsoft certificates, so people see a security warning the first time
+they open them. The README's install steps cover that.

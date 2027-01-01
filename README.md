@@ -1,11 +1,11 @@
 # Indoor Trainer
 
-A small local macOS app that connects to a **Decathlon Van Rysel D500** indoor
+A small local app for macOS and Windows that connects to a **Decathlon Van Rysel D500** indoor
 trainer over Bluetooth (FTMS), drives it in **ERG mode** through a ready-made
 workout or one you build yourself, optionally records HR from a **Garmin watch** broadcasting over
 BLE, and exports a **.fit** file you can drag into Garmin Connect / Strava.
 
-No accounts, no cloud — everything is on your Macbook.
+No accounts, no cloud — everything stays on your computer.
 
 [![Riding an over-unders workout](docs/screenshots/ride.png)](docs/screenshots/ride.png)
 
@@ -13,22 +13,23 @@ No accounts, no cloud — everything is on your Macbook.
 |---|---|---|
 | [![Workout library](docs/screenshots/library.png)](docs/screenshots/library.png) | [![Ride summary](docs/screenshots/summary.png)](docs/screenshots/summary.png) | [![Past rides](docs/screenshots/past-rides.png)](docs/screenshots/past-rides.png) |
 
-## Run
+## Install
 
-```bash
-cd indoor-trainer
-uv run trainer   # installs dependencies on first run
-```
+Download the latest version from the [Releases page](https://github.com/stepva/indoor-trainer/releases).
+No Python needed. To run the code directly instead, see [Run from source](docs/advanced.md#run-from-source).
 
-On first launch macOS will ask for **Bluetooth** permission for the Python
-process — allow it (System Settings → Privacy & Security → Bluetooth).
+### Mac
+
+Needs a Mac with Apple Silicon (M1 or later).
+
+1. Open `Indoor-Trainer-<version>.dmg` and drag **Indoor Trainer** onto **Applications**.
+2. Open it from Applications. If macOS blocks it, go to **System Settings → Privacy & Security** and click
+   **Open Anyway**: the app isn't notarized by Apple. This is only needed the first time.
+3. Allow **Bluetooth** when asked. You can change this later in **System Settings → Privacy & Security → Bluetooth**.
 
 ### Windows
 
-No Python needed: get `Indoor-Trainer-<version>-windows.zip` (built by the **Windows build** GitHub
-Action, or by `uv run trainer-build` on a Windows PC), then:
-
-1. Right-click the zip → **Extract All…**. Don't run it from inside the zip.
+1. Right-click `Indoor-Trainer-<version>-windows.zip` → **Extract All…**. Don't run it from inside the zip.
 2. Open the extracted folder and double-click **Indoor Trainer.exe**. Keep the files next to it together.
 3. If Windows says "Windows protected your PC", click **More info → Run anyway**: the app isn't signed.
 4. Turn Bluetooth on. Don't pair the trainer in Windows settings; the app finds it itself.
@@ -70,4 +71,5 @@ By default everything lives in `~/Documents/Indoor Trainer/` (both folders can b
 
 ## More
 
-[Advanced guide](docs/advanced.md): importing old Zwift rides, the workout file format, and developing the app.
+[Advanced guide](docs/advanced.md): importing old Zwift rides, the workout file format, running from source,
+and building releases.
