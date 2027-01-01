@@ -9,7 +9,7 @@ from typing import ClassVar
 import pytest
 
 from trainer.ble import ftms, hrm
-from trainer.ble.ftms import BikeSample, FtmsClient, _parse_indoor_bike_data
+from trainer.ble.ftms import BikeSample, FtmsClient, TrainerRefused, _parse_indoor_bike_data
 from trainer.ble.hrm import HrmClient, _parse_hr
 
 # ---- decoding ---------------------------------------------------------------
@@ -69,6 +69,9 @@ class FakeBleak:
     made: list[FakeBleak]
     power_range: bytes | None
     fail_notify: bool
+    results: dict[int, list[int]]  # op code -> results to answer with, then success
+    silent: bool  # never answers control point commands
+    needs_subscription: bool  # refuses commands until the control point is subscribed to
 
     def __init__(self, _device, disconnected_callback) -> None:
         self._on_disconnect = disconnected_callback
@@ -99,7 +102,14 @@ class FakeBleak:
 
     async def write_gatt_char(self, uuid, payload, response) -> None:
         assert uuid == ftms.FITNESS_MACHINE_CONTROL_POINT and response
+        answer = self.notify.get(uuid)
+        if self.needs_subscription and not answer:
+            raise RuntimeError("CCCD improperly configured")
         self.writes.append(payload.hex())
+        if answer and not self.silent:
+            queued = self.results.get(payload[0])
+            result = queued.pop(0) if queued else 1
+            asyncio.get_running_loop().call_soon(answer, None, bytearray([0x80, payload[0], result]))
 
     def lose_link(self) -> None:
         self.is_connected = False
@@ -112,6 +122,9 @@ def bleak(monkeypatch):
         made: ClassVar = []
         power_range = bytes.fromhex("0000 2003 0100")  # 0-800 W
         fail_notify = False
+        results: ClassVar = {}
+        silent = False
+        needs_subscription = False
 
     monkeypatch.setattr(ftms, "BleakClient", Fake)
     monkeypatch.setattr(hrm, "BleakClient", Fake)
@@ -165,9 +178,116 @@ def test_trainer_is_stopped_on_disconnect(bleak):
         await client.connect(DEVICE, lambda _s: None)
         [link] = bleak.made
         await client.disconnect()
-        assert link.writes[-1] == "0801" and not link.notify and not link.is_connected
+        assert link.writes[-1] == "0801" and not link.is_connected
+        assert ftms.INDOOR_BIKE_DATA not in link.notify
 
     asyncio.run(go())
+
+
+def test_strict_trainer_gets_a_subscription_before_the_first_command(bleak):
+    async def go():
+        bleak.needs_subscription = True
+        client = FtmsClient()
+        await client.connect(DEVICE, lambda _s: None)
+        await client.set_target_power(200)
+        assert bleak.made[-1].writes == ["00", "07", "05c800"]
+
+    asyncio.run(go())
+
+
+def test_refused_control_fails_the_connection(bleak):
+    async def go():
+        bleak.results = {0x00: [5]}
+        client = FtmsClient()
+        with pytest.raises(RuntimeError, match="won't let this app control it"):
+            await client.connect(DEVICE, lambda _s: None)
+        assert not client.connected and not bleak.made[-1].is_connected
+
+    asyncio.run(go())
+
+
+def test_refused_start_still_connects(bleak):
+    async def go():
+        bleak.results = {0x07: [4]}
+        client = FtmsClient()
+        await client.connect(DEVICE, lambda _s: None)
+        assert client.connected
+
+    asyncio.run(go())
+
+
+def test_lost_control_is_taken_back_and_the_target_resent(bleak):
+    async def go():
+        client = FtmsClient()
+        await client.connect(DEVICE, lambda _s: None)
+        [link] = bleak.made
+        link.writes.clear()
+        bleak.results = {0x05: [5]}
+        await client.set_target_power(200)
+        assert link.writes == ["05c800", "00", "05c800"]
+
+        bleak.results = {0x05: [3]}
+        with pytest.raises(TrainerRefused, match="invalid value"):
+            await client.set_target_power(200)
+
+    asyncio.run(go())
+
+
+def test_silent_trainer_is_waited_for_only_once(bleak, monkeypatch):
+    monkeypatch.setattr(ftms, "RESPONSE_TIMEOUT_S", 0.01)
+
+    async def go():
+        bleak.silent = True
+        client = FtmsClient()
+        await client.connect(DEVICE, lambda _s: None)
+        assert client.connected
+        monkeypatch.setattr(ftms, "RESPONSE_TIMEOUT_S", 60)
+        await asyncio.wait_for(client.set_target_power(200), 1)
+        assert bleak.made[-1].writes == ["00", "07", "05c800"]
+
+    asyncio.run(go())
+
+
+def test_dropped_link_ends_a_waiting_command(bleak):
+    async def go():
+        client = FtmsClient()
+        await client.connect(DEVICE, lambda _s: None)
+        bleak.silent = True
+        sending = asyncio.ensure_future(client.set_target_power(200))
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        bleak.made[-1].lose_link()
+        with pytest.raises(ConnectionError):
+            await asyncio.wait_for(sending, 1)
+
+    asyncio.run(go())
+
+
+def test_empty_power_range_is_ignored(bleak):
+    async def go():
+        bleak.power_range = bytes(6)
+        client = FtmsClient()
+        await client.connect(DEVICE, lambda _s: None)
+        assert (client.min_w, client.max_w) == (0, 1000)
+
+    asyncio.run(go())
+
+
+def test_scan_finds_ftms_trainers_and_kickrs(monkeypatch):
+    def seen(name, *uuids):
+        return SimpleNamespace(name=name, address=name), SimpleNamespace(local_name=name, service_uuids=uuids)
+
+    async def discover(**_kwargs):
+        devices = [
+            seen("D500", ftms.FTMS_SERVICE),
+            seen("KICKR CORE 1234", "00001818-0000-1000-8000-00805f9b34fb"),
+            seen("Power pedals", "00001818-0000-1000-8000-00805f9b34fb"),
+            seen(None),
+        ]
+        return dict(enumerate(devices))
+
+    monkeypatch.setattr(ftms.BleakScanner, "discover", discover)
+    assert [d.name for d in asyncio.run(FtmsClient.scan())] == ["D500", "KICKR CORE 1234"]
 
 
 @pytest.fixture(params=[FtmsClient, HrmClient])

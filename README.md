@@ -23,6 +23,16 @@ uv run trainer   # installs dependencies on first run
 On first launch macOS will ask for **Bluetooth** permission for the Python
 process — allow it (System Settings → Privacy & Security → Bluetooth).
 
+### Windows
+
+No Python needed: get `Indoor-Trainer-<version>-windows.zip` (built by the **Windows build** GitHub
+Action, or by `uv run trainer-build` on a Windows PC), then:
+
+1. Right-click the zip → **Extract All…**. Don't run it from inside the zip.
+2. Open the extracted folder and double-click **Indoor Trainer.exe**. Keep the files next to it together.
+3. If Windows says "Windows protected your PC", click **More info → Run anyway**: the app isn't signed.
+4. Turn Bluetooth on. Don't pair the trainer in Windows settings; the app finds it itself.
+
 ## Workflow
 
 1. **Library tab**: pick a workout or click **+ New workout** to build one. **Workout templates** (bottom right) adds ready-made workouts (from `workout-examples/`) to your library.
@@ -55,7 +65,7 @@ By default everything lives in `~/Documents/Indoor Trainer/` (both folders can b
   set weight, aerodynamic drag and rolling resistance in **Settings → Advanced**.
   Watts and HR are the real measurements.
 - Built for and used with the Van Rysel D500. Other smart trainers that support FTMS
-  with ERG control may work, but they're untested.
+  with ERG control (such as recent Wahoo KICKRs) should work, but they're untested.
 - ERG only by design.
 
 ## More

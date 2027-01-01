@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import keep_awake, settings
-from ..ble.ftms import BikeSample, FtmsClient
+from ..ble.ftms import BikeSample, FtmsClient, TrainerRefused
 from ..ble.hrm import HrmClient
 from ..recording.autosave import (
     AUTOSAVE_INTERVAL_S,
@@ -487,7 +487,14 @@ class RideView(QWidget):
             self.status.setText("Remembered trainer not found · click Connect trainer.")
             return
         if not devices:
-            QMessageBox.information(self, "No trainers", "No FTMS devices were found.")
+            QMessageBox.information(
+                self,
+                "No trainers",
+                (
+                    "No trainers were found. Check that it's plugged in, Bluetooth is on, and no other "
+                    "app (Zwift, Wahoo…) is connected to it."
+                ),
+            )
             self.status.setText("No trainers found.")
             return
         if device is None:
@@ -647,6 +654,11 @@ class RideView(QWidget):
         if self.ftms.connected:
             try:
                 await self.ftms.set_target_power(watts)
+            except TrainerRefused as exc:
+                log.warning("Trainer refused %s W: %s", watts, exc)
+                self.status.setText(
+                    f"The trainer refused {watts} W · reconnect it if the resistance is wrong."
+                )
             except Exception as exc:
                 log.warning("Failed to send target: %s", exc)
         self.recorder.current_target_w = watts

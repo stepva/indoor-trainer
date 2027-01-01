@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from trainer import settings
-from trainer.ble.ftms import BikeSample
+from trainer.ble.ftms import BikeSample, TrainerRefused
 from trainer.recording.autosave import AUTOSAVE_INTERVAL_S
 from trainer.ui import ride_view as rv
 from trainer.workout.clock import MAX_CATCH_UP_S
@@ -163,6 +163,20 @@ def test_whole_ride_is_saved_once_and_handed_on(play, workout):
         await s.settle()
         assert not s.trainer.connected and not s.hr.connected
         assert s.view.connect_trainer_btn.state == "idle"
+
+    play(go)
+
+
+def test_refused_target_is_shown_to_the_rider(play, workout):
+    async def go(s):
+        async def refuse(_watts):
+            raise TrainerRefused(0x05, 0x04)
+
+        s.trainer.set_target_power = refuse
+        await s.start(workout)
+        s.seconds(1)
+        await s.settle()
+        assert "refused 200 W" in s.view.status.text()
 
     play(go)
 

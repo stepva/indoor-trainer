@@ -29,6 +29,29 @@ OP_RESET = 0x01
 OP_SET_TARGET_POWER = 0x05
 OP_START_RESUME = 0x07
 OP_STOP_PAUSE = 0x08
+OP_RESPONSE = 0x80  # trainer -> us: [0x80, op code it answers, result]
+
+RESULT_SUCCESS = 0x01
+RESULT_CONTROL_NOT_PERMITTED = 0x05
+_RESULT_TEXT = {
+    0x02: "not supported",
+    0x03: "invalid value",
+    0x04: "failed",
+    RESULT_CONTROL_NOT_PERMITTED: "control not permitted",
+}
+
+RESPONSE_TIMEOUT_S = 2.0
+
+# Trainers known to speak FTMS whose advertising may leave the service out.
+_FTMS_NAME_PREFIXES = ("KICKR",)
+
+
+class TrainerRefused(Exception):
+    """The trainer answered a control command with something other than success."""
+
+    def __init__(self, op: int, result: int) -> None:
+        self.op, self.result = op, result
+        super().__init__(f"command 0x{op:02x}: {_RESULT_TEXT.get(result, f'error 0x{result:02x}')}")
 
 
 @dataclass
@@ -94,13 +117,22 @@ class FtmsClient:
         self.min_w: int = 0
         self.max_w: int = 1000
         self.connected: bool = False
+        # Control point commands go one at a time: each waits for its answer.
+        self._cp_lock = asyncio.Lock()
+        self._cp_waiting: tuple[int, asyncio.Future[int]] | None = None
+        self._cp_answers = False
 
     @staticmethod
     async def scan(timeout: float = 6.0) -> list[BLEDevice]:
         """Find all advertising FTMS devices nearby."""
         log.info("Scanning for FTMS devices for %ss…", timeout)
-        devices = await BleakScanner.discover(timeout=timeout, service_uuids=[FTMS_SERVICE])
-        return list(devices)
+        found = await BleakScanner.discover(timeout=timeout, return_adv=True)
+        return [
+            device
+            for device, adv in found.values()
+            if FTMS_SERVICE in adv.service_uuids
+            or (adv.local_name or device.name or "").upper().startswith(_FTMS_NAME_PREFIXES)
+        ]
 
     async def connect(
         self,
@@ -117,6 +149,8 @@ class FtmsClient:
         self._device = device
         client = BleakClient(device, disconnected_callback=self._handle_disconnected)
         self._client = client
+        self._cp_lock = asyncio.Lock()
+        self._cp_answers = False
         try:
             await client.connect()
             log.info("Connected to %s", device.name or device.address)
@@ -126,17 +160,35 @@ class FtmsClient:
                 raw = await client.read_gatt_char(SUPPORTED_POWER_RANGE)
                 if len(raw) >= 4:
                     lo, hi = struct.unpack_from("<hh", raw, 0)
-                    self.min_w, self.max_w = int(lo), int(hi)
-                    log.info("Trainer power range: %d–%d W", self.min_w, self.max_w)
+                    if hi > max(lo, 0):  # an empty range would clamp every target to 0 W
+                        self.min_w, self.max_w = int(lo), int(hi)
+                    log.info("Trainer power range: %d–%d W", lo, hi)
             except Exception as exc:
                 log.debug("Could not read supported power range: %s", exc)
 
             await client.start_notify(INDOOR_BIKE_DATA, self._on_indoor_bike_data)
 
+            # FTMS wants us subscribed to the control point's answers before the first
+            # command. The D500 doesn't care, but a trainer may refuse every write.
+            try:
+                await client.start_notify(FITNESS_MACHINE_CONTROL_POINT, self._on_cp_answer)
+                self._cp_answers = True
+            except Exception as exc:
+                log.warning("Can't subscribe to control point answers: %s", exc)
+
             # Take control of the trainer and tell it the workout is starting.
-            await self._write_cp(bytes([OP_REQUEST_CONTROL]))
+            try:
+                await self._command(bytes([OP_REQUEST_CONTROL]))
+            except TrainerRefused as exc:
+                raise RuntimeError(
+                    "The trainer won't let this app control it. Close other apps that may be "
+                    f"connected to it (Zwift, Wahoo, MyHomeTrainer) and try again.\n\n({exc})"
+                ) from exc
             await asyncio.sleep(0.2)
-            await self._write_cp(bytes([OP_START_RESUME]))
+            try:
+                await self._command(bytes([OP_START_RESUME]))
+            except TrainerRefused as exc:
+                log.warning("Trainer refused start, carrying on: %s", exc)  # e.g. already started
         except Exception:
             self._client = None  # not ours any more: its disconnect isn't a drop
             try:
@@ -150,6 +202,7 @@ class FtmsClient:
         # Detach first so the disconnect callback sees an intentional close.
         client, self._client = self._client, None
         self.connected = False
+        self._fail_waiting()
         if client and client.is_connected:
             try:
                 await self._write_cp(bytes([OP_STOP_PAUSE, 0x01]), client)  # 0x01 = stop
@@ -166,15 +219,57 @@ class FtmsClient:
             return  # our own disconnect(), a replaced client, or a failed connect
         self._client = None
         self.connected = False
+        self._fail_waiting()
         log.warning("Trainer disconnected")
         if self._on_drop:
             self._on_drop()
 
     async def set_target_power(self, watts: int) -> None:
-        """Set the ERG-mode target power in whole watts."""
+        """Set the ERG-mode target power in whole watts. Raises ``TrainerRefused``
+        if the trainer says no."""
         clamped = max(self.min_w, min(self.max_w, int(watts)))
         payload = bytes([OP_SET_TARGET_POWER]) + struct.pack("<h", clamped)
-        await self._write_cp(payload)
+        try:
+            await self._command(payload)
+        except TrainerRefused as exc:
+            if exc.result != RESULT_CONTROL_NOT_PERMITTED:
+                raise
+            log.warning("Trainer dropped our control, asking for it again")
+            await self._command(bytes([OP_REQUEST_CONTROL]))
+            await self._command(payload)
+
+    async def _command(self, payload: bytes) -> None:
+        """Write a control point command and wait for the trainer's answer."""
+        async with self._cp_lock:
+            if not self._cp_answers:
+                await self._write_cp(payload)
+                return
+            op = payload[0]
+            answer: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+            self._cp_waiting = (op, answer)
+            try:
+                await self._write_cp(payload)
+                result = await asyncio.wait_for(answer, RESPONSE_TIMEOUT_S)
+            except TimeoutError:
+                # Waiting every time would delay each target, so go back to just writing.
+                log.warning("No answer to command 0x%02x, no longer waiting for answers", op)
+                self._cp_answers = False
+                return
+            finally:
+                self._cp_waiting = None
+        if result != RESULT_SUCCESS:
+            raise TrainerRefused(op, result)
+
+    def _on_cp_answer(self, _char, data: bytearray) -> None:
+        if len(data) < 3 or data[0] != OP_RESPONSE or not self._cp_waiting:
+            return
+        op, answer = self._cp_waiting
+        if data[1] == op and not answer.done():
+            answer.set_result(data[2])
+
+    def _fail_waiting(self) -> None:
+        if self._cp_waiting and not self._cp_waiting[1].done():
+            self._cp_waiting[1].set_exception(ConnectionError("Trainer disconnected"))
 
     async def _write_cp(self, payload: bytes, client: BleakClient | None = None) -> None:
         client = client or self._client
