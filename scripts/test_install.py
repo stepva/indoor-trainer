@@ -58,7 +58,7 @@ def main() -> None:
     programs = Path(os.environ["LOCALAPPDATA"]) / "Programs" if WINDOWS else Path("/Applications")
     app = programs / (updater.APP_NAME if WINDOWS else f"{updater.APP_NAME}.app")
     old = app.with_name(app.name.replace(updater.APP_NAME, OLD_NAME))
-    old.mkdir(exist_ok=True)
+    old.mkdir(parents=True, exist_ok=True)
     if WINDOWS:
         shortcut(OLD_NAME).touch()
     with local_release(archive, version) as url:
