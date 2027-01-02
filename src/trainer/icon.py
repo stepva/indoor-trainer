@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap, QPolygonF
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPixmap, QTransform
 
 _DESIGN = 512  # coordinates below are on a 512 px canvas
 
@@ -27,6 +28,22 @@ _ICONSET_SIZES = [
 ]
 
 
+# The logo is a chainring with a crank arm pointing down to the right.
+_AXLE = QPointF(230, 230)
+_ARM_LENGTH = 206
+
+
+def _arm(axle_r: float, pedal_r: float) -> QPainterPath:
+    """Two circles joined by the straight lines that touch both."""
+    lean = math.degrees(math.acos((axle_r - pedal_r) / _ARM_LENGTH))
+    path = QPainterPath()
+    path.arcMoveTo(QRectF(-axle_r, -axle_r, 2 * axle_r, 2 * axle_r), lean)
+    path.arcTo(QRectF(-axle_r, -axle_r, 2 * axle_r, 2 * axle_r), lean, 360 - 2 * lean)
+    path.arcTo(QRectF(_ARM_LENGTH - pedal_r, -pedal_r, 2 * pedal_r, 2 * pedal_r), -lean, 2 * lean)
+    path.closeSubpath()
+    return QTransform().translate(_AXLE.x(), _AXLE.y()).rotate(45).map(path)
+
+
 def render(size: int) -> QImage:
     img = QImage(size, size, QImage.Format_ARGB32_Premultiplied)
     img.fill(Qt.transparent)
@@ -36,18 +53,22 @@ def render(size: int) -> QImage:
     p.setPen(Qt.NoPen)
     p.setBrush(QColor("#1f2937"))
     p.drawRoundedRect(QRectF(32, 32, _DESIGN - 64, _DESIGN - 64), 100, 100)
-    bolt = QPolygonF(
-        [
-            QPointF(290, 80),
-            QPointF(150, 290),
-            QPointF(240, 290),
-            QPointF(210, 435),
-            QPointF(365, 215),
-            QPointF(270, 215),
-        ]
-    )
     p.setBrush(QColor("#f59e0b"))
-    p.drawPolygon(bolt)
+    p.drawEllipse(_AXLE, 116, 116)
+    for i in range(16):
+        if i in (1, 2, 3):  # behind the arm, where only slivers would show
+            continue
+        p.save()
+        p.translate(_AXLE)
+        p.rotate(i * 360 / 16)
+        p.drawRoundedRect(QRectF(78, -13, 60, 26), 7, 7)
+        p.restore()
+    p.setBrush(QColor("#1f2937"))
+    p.drawPath(_arm(66, 50))  # the gap around the arm
+    p.setBrush(QColor("#f9fafb"))
+    p.drawPath(_arm(46, 30))
+    p.setBrush(QColor("#1f2937"))
+    p.drawEllipse(_AXLE, 18, 18)
     p.end()
     return img
 
