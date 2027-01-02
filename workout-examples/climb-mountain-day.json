@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "name": "Climb: Mountain Day",
+  "description": "Three 20 minute climbs at 83% with easy descents between. Practice for long days in the mountains.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1200,
+      "target_pct": 83,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 1/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 420,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1200,
+      "target_pct": 83,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 2/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 420,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1200,
+      "target_pct": 83,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 3/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

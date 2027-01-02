@@ -1,0 +1,55 @@
+{
+  "format": 2,
+  "name": "Climb: Long Steady",
+  "description": "One unbroken 30 minute climb that gets harder as it goes, with a 2 minute push near the top.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Lower slopes"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 480,
+      "target_pct": 88,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Middle slopes"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 105,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Push"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 92,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "To the top"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

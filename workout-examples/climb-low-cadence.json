@@ -1,0 +1,95 @@
+{
+  "format": 2,
+  "name": "Climb: Low Cadence",
+  "description": "Five 5 minute climbs in a big gear at 55-65 rpm. Builds leg strength. Spin faster or stop if your knees hurt.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 1/5, 55-65 rpm"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/4"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 2/5, 55-65 rpm"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/4"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 3/5, 55-65 rpm"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 3/4"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 4/5, 55-65 rpm"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 4/4"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 85,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Climb 5/5, 55-65 rpm"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

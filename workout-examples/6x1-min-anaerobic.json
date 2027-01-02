@@ -1,0 +1,143 @@
+{
+  "format": 2,
+  "name": "6x1 min Anaerobic",
+  "description": "Six hard 1 minute efforts at 135% with long recoveries. Builds the power for short hills and breakaways.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 100,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Easy"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 135,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 1/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 135,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 2/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 135,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 3/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 3/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 135,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 4/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 4/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 135,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 5/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 240,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 5/5"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 135,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 6/6"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

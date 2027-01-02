@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "name": "Climb: Summit Finish",
+  "description": "Half an hour of tempo, then a hard final climb that ramps up to the line. Practice for finishing on tired legs.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 1800,
+      "target_pct": 80,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Approach"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 100,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Final climb"
+    },
+    {
+      "kind": "ramp",
+      "duration_s": 180,
+      "target_pct": null,
+      "ramp_from_pct": 100,
+      "ramp_to_pct": 120,
+      "label": "To the line"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

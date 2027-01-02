@@ -1,0 +1,79 @@
+{
+  "format": 2,
+  "name": "Race Openers",
+  "description": "Three short efforts to wake up the legs the day before an event. You should finish feeling fresh.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 65,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Steady"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 1/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 2/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 2/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 60,
+      "target_pct": 110,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Opener 3/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 3/3"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 360,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

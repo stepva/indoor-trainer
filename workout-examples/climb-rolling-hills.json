@@ -1,0 +1,151 @@
+{
+  "format": 2,
+  "name": "Climb: Rolling Hills",
+  "description": "Eight 3 minute hills just under FTP, each with a short descent. Never quite enough time to recover.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 1/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 1/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 2/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 2/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 3/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 3/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 4/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 4/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 5/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 5/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 6/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 6/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 7/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 7/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 180,
+      "target_pct": 98,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Hill 8/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 120,
+      "target_pct": 60,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Descent 8/8"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}

@@ -117,7 +117,7 @@ have their own way out, and ride and summary return to the tab they were opened 
 - Examples: `workout-examples/*.json` (tracked) are never copied automatically. The library's "Workout
   templates" button (and the empty-library prompt) opens `ImportExamplesDialog`, listing examples whose
   slug file isn't already in the workouts folder (`WorkoutLibrary.available_examples`), all unchecked.
-  The set (~20) aims to cover every zone with short and long options so casual users needn't build
+  The set (~30) aims to cover every zone with short and long options so casual users needn't build
   their own. Each example must be named `<slug>.json` and have a `description`
   (`test_bundled_example_files_are_consistent`).
 - `Workout.description` (optional, only written when non-empty) is shown in the template picker and under

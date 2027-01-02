@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "name": "Threshold Express",
+  "description": "Two 10 minute blocks just under FTP. Threshold work when you don't have an hour.",
+  "steps": [
+    {
+      "kind": "ramp",
+      "duration_s": 600,
+      "target_pct": null,
+      "ramp_from_pct": 50,
+      "ramp_to_pct": 70,
+      "label": "Warmup"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 97,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 1/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 55,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Recovery 1/1"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 600,
+      "target_pct": 97,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Interval 2/2"
+    },
+    {
+      "kind": "steady",
+      "duration_s": 300,
+      "target_pct": 50,
+      "ramp_from_pct": null,
+      "ramp_to_pct": null,
+      "label": "Cooldown"
+    }
+  ]
+}
