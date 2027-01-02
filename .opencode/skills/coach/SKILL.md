@@ -1,6 +1,6 @@
 ---
 name: Coach
-description: Answer questions about past indoor-trainer rides and training, like "how did today's ride go?", "am I getting fitter?", "was that too hard?" or "what should I ride next?", using the recorded ride data
+description: Answer questions about past Cranker rides and training, like "how did today's ride go?", "am I getting fitter?", "was that too hard?" or "what should I ride next?", using the recorded ride data
 ---
 
 # Answer questions about past rides

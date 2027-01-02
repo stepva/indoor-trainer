@@ -11,12 +11,20 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings
 
-from . import physics
+from . import APP_NAME, physics
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _data_dir(documents: Path) -> Path:
+    """The app was called Indoor Trainer until January 2027. People who have that folder keep using it."""
+    new, old = documents / APP_NAME, documents / "Indoor Trainer"
+    return old if old.is_dir() and not new.exists() else new
+
+
 # In ~/Documents so a packaged app (whose bundle is read-only and replaced on update)
 # keeps rides and workouts somewhere users can find and back up.
-DATA_DIR = Path.home() / "Documents" / "Indoor Trainer"
+DATA_DIR = _data_dir(Path.home() / "Documents")
 DEFAULT_RIDES_DIR = DATA_DIR / "Rides"
 DEFAULT_WORKOUTS_DIR = DATA_DIR / "Workouts"
 # Where source checkouts kept data before the defaults moved to ~/Documents.
@@ -27,12 +35,12 @@ LEGACY_WORKOUTS_DIR = PROJECT_ROOT / "workouts"
 def log_dir() -> Path:
     """Per-user log folder, outside the app so it survives updates of a packaged build."""
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Logs" / "Indoor Trainer"
+        return Path.home() / "Library" / "Logs" / APP_NAME
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA")
-        return (Path(base) if base else Path.home() / "AppData" / "Local") / "Indoor Trainer" / "Logs"
+        return (Path(base) if base else Path.home() / "AppData" / "Local") / APP_NAME / "Logs"
     base = os.environ.get("XDG_STATE_HOME")
-    return (Path(base) if base else Path.home() / ".local" / "state") / "indoor-trainer"
+    return (Path(base) if base else Path.home() / ".local" / "state") / APP_NAME.lower()
 
 
 LOG_FILE_NAME = "trainer.log"

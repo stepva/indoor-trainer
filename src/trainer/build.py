@@ -2,8 +2,8 @@
 
     uv run trainer-build
 
-Output: dist/Indoor Trainer.app plus dist/Indoor-Trainer-<version>.dmg (drag-to-Applications
-installer) on macOS, dist/Indoor Trainer/ plus dist/Indoor-Trainer-<version>-windows.zip on Windows. Must be run on the OS you're building for.
+Output: dist/Cranker.app plus dist/Cranker-<version>.dmg (drag-to-Applications
+installer) on macOS, dist/Cranker/ plus dist/Cranker-<version>-windows.zip on Windows. Must be run on the OS you're building for.
 """
 
 from __future__ import annotations
@@ -14,9 +14,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import __version__
+from . import APP_NAME, __version__
 
-NAME = "Indoor Trainer"
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "dist"
 SPEC = ROOT / "packaging" / "indoor-trainer.spec"
@@ -28,16 +27,16 @@ def _write_icons() -> None:
     from .icon import write_icns, write_ico
 
     if sys.platform == "darwin":
-        write_icns(ICON_DIR / "Indoor Trainer.icns")
+        write_icns(ICON_DIR / f"{APP_NAME}.icns")
     elif sys.platform == "win32":
-        write_ico(ICON_DIR / "Indoor Trainer.ico")
+        write_ico(ICON_DIR / f"{APP_NAME}.ico")
 
 
 def _write_dmg(app: Path) -> Path:
     """Wrap the .app in a compressed disk image showing it next to an Applications shortcut."""
-    dmg = DIST / f"{NAME.replace(' ', '-')}-{__version__}.dmg"
+    dmg = DIST / f"{APP_NAME}-{__version__}.dmg"
     with tempfile.TemporaryDirectory() as tmp:
-        stage = Path(tmp) / NAME
+        stage = Path(tmp) / APP_NAME
         stage.mkdir()
         # ditto keeps the bundle's symlinks, permissions and code signature intact.
         subprocess.run(["ditto", str(app), str(stage / app.name)], check=True)
@@ -45,7 +44,7 @@ def _write_dmg(app: Path) -> Path:
         subprocess.run(
             [
                 "hdiutil", "create",
-                "-volname", NAME,
+                "-volname", APP_NAME,
                 "-srcfolder", str(stage),
                 "-format", "UDZO",
                 "-ov",
@@ -58,7 +57,7 @@ def _write_dmg(app: Path) -> Path:
 
 def _write_zip(folder: Path) -> Path:
     """Zip the Windows app folder, keeping the folder so it unpacks to one place."""
-    base = DIST / f"{NAME.replace(' ', '-')}-{__version__}-windows"
+    base = DIST / f"{APP_NAME}-{__version__}-windows"
     return Path(shutil.make_archive(str(base), "zip", root_dir=folder.parent, base_dir=folder.name))
 
 
@@ -79,10 +78,10 @@ def main() -> None:
         ]
     )
     if sys.platform == "darwin" and shutil.which("hdiutil"):
-        dmg = _write_dmg(DIST / f"{NAME}.app")
+        dmg = _write_dmg(DIST / f"{APP_NAME}.app")
         print(f"Disk image: {dmg}")
     elif sys.platform == "win32":
-        print(f"Zip: {_write_zip(DIST / NAME)}")
+        print(f"Zip: {_write_zip(DIST / APP_NAME)}")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ from pathlib import Path
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
-from .. import settings
+from .. import APP_NAME, settings
 from ..recording.autosave import recover_autosaves
 from ..recording.results import (
     ResultsLog,
@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 class MainWindow(QMainWindow):
     def __init__(self, *, workouts_dir: Path, rides_dir: Path) -> None:
         super().__init__()
-        self.setWindowTitle("Indoor Trainer")
+        self.setWindowTitle(APP_NAME)
         self.resize(1280, 860)
         self.setMinimumSize(1100, 760)
 

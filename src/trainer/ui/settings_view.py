@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, physics, settings, updates
+from .. import APP_NAME, __version__, physics, settings, updates
 from ..settings import DEFAULT_RIDES_DIR, DEFAULT_WORKOUTS_DIR
 from ..updates import is_release
 from . import theme
@@ -321,7 +321,7 @@ class SettingsView(QWidget):
         )
         root.addWidget(danger)
         root.addSpacing(16)
-        version = _hint_label(f"Indoor Trainer {__version__ if is_release() else '(development version)'}")
+        version = _hint_label(f"{APP_NAME} {__version__ if is_release() else '(development version)'}")
         version.setAlignment(Qt.AlignCenter)
         version.setTextInteractionFlags(Qt.TextSelectableByMouse)
         root.addWidget(version)

@@ -70,8 +70,8 @@ editing mid-ride.
 
 | Built on | File to share |
 |---|---|
-| Mac | `Indoor-Trainer-<version>.dmg` |
-| Windows | `Indoor-Trainer-<version>-windows.zip` |
+| Mac | `Cranker-<version>.dmg` |
+| Windows | `Cranker-<version>-windows.zip` |
 
 A Mac build only runs on the kind of processor it was built on, so build on Apple Silicon.
 
@@ -90,7 +90,7 @@ To publish one:
 
 If something is wrong, delete the draft, fix it and run **Release** again.
 
-Keep the file names as they are: installed copies find their update by them (`.dmg`, `-windows.zip`) and compare it
+Keep the file names and the app's name as they are: installed copies find their update by them (`.dmg`, `-windows.zip`) and compare it
 with the checksum GitHub shows for the file. Both builds also let the packaged app update itself to a newer build
 (`scripts/test_update.py`), and no draft is made if that fails.
 

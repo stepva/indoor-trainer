@@ -80,7 +80,7 @@ jobs:
           fetch-depth: 0 # for the list of changes
       - uses: actions/download-artifact@v8
         with:
-          pattern: Indoor-Trainer-*
+          pattern: Cranker-*
           path: files
           merge-multiple: true
       - name: Create the draft release

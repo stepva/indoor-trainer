@@ -48,7 +48,7 @@ def main() -> None:
         found = out / "version.txt"
         subprocess.run([str(exe), "--version-check", str(found)], check=True, timeout=120)
         assert found.read_text(encoding="utf-8") == version
-        left = [p.name for p in app.parent.iterdir() if p.name.startswith(".Indoor")]
+        left = [p.name for p in app.parent.iterdir() if p.name.startswith(".Cranker")]
         assert not left, left
     print(f"PASSED: {app} is now {version}")
 

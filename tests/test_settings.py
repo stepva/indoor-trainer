@@ -33,9 +33,18 @@ def test_offscreen_runs_get_a_throwaway_store(monkeypatch):
 
 
 def test_data_folders_default_to_documents():
-    docs = Path.home() / "Documents" / "Indoor Trainer"
+    docs = settings._data_dir(Path.home() / "Documents")
     assert settings.get_rides_dir() == docs / "Rides"
     assert settings.get_workouts_dir() == docs / "Workouts"
+
+
+def test_folder_from_before_the_rename_is_kept(tmp_path):
+    new, old = tmp_path / "Cranker", tmp_path / "Indoor Trainer"
+    assert settings._data_dir(tmp_path) == new
+    old.mkdir()
+    assert settings._data_dir(tmp_path) == old
+    new.mkdir()
+    assert settings._data_dir(tmp_path) == new
 
 
 def test_legacy_folders_with_files_are_kept(tmp_path):

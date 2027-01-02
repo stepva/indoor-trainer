@@ -43,7 +43,7 @@ jobs:
         shell: pwsh
         run: |
           Expand-Archive (Get-Item dist/*-windows.zip) unzipped
-          $exe = "unzipped/Indoor Trainer/Indoor Trainer.exe"
+          $exe = "unzipped/Cranker/Cranker.exe"
           $check = Start-Process $exe -ArgumentList "--self-check", "check" -PassThru
           if (-not $check.WaitForExit(120000)) { $check.Kill(); throw "Self-check hung" }
           Get-Content check/report.txt
@@ -52,7 +52,7 @@ jobs:
           $app = Start-Process $exe -PassThru
           if ($app.WaitForExit(10000)) { throw "The app closed by itself (exit code $($app.ExitCode))" }
           $app.Kill()
-          $log = "$env:LOCALAPPDATA/Indoor Trainer/Logs/trainer.log"
+          $log = "$env:LOCALAPPDATA/Cranker/Logs/trainer.log"
           if (-not (Test-Path $log)) { throw "The app didn't get as far as starting its log" }
           if (Select-String -Path $log -Pattern "ERROR|CRITICAL|Traceback") { Get-Content $log; throw "Errors in the log" }
       - name: Check the app knows its version
@@ -69,7 +69,7 @@ jobs:
           path: check
       - uses: actions/upload-artifact@v7
         with:
-          name: Indoor-Trainer-windows
+          name: Cranker-windows
           path: dist/*-windows.zip
           if-no-files-found: error
       - name: Install it with install.ps1
@@ -81,4 +81,4 @@ jobs:
         run: |
           perl -pi -e 's/^__version__ = .*/__version__ = "9999.1.1"/' src/trainer/__init__.py
           uv run trainer-build
-          uv run python scripts/test_update.py "$LOCALAPPDATA/Programs/Indoor Trainer" dist/Indoor-Trainer-9999.1.1-windows.zip 9999.1.1
+          uv run python scripts/test_update.py "$LOCALAPPDATA/Programs/Cranker" dist/Cranker-9999.1.1-windows.zip 9999.1.1

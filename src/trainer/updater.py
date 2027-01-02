@@ -23,11 +23,10 @@ import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
-from . import __version__, settings
+from . import APP_NAME, __version__, settings
 
 log = logging.getLogger(__name__)
 
-NAME = "Indoor Trainer"
 LOG_NAME = "update.log"
 QUIT_LIMIT_S = 60
 RENAME_LIMIT_S = 30  # Windows virus scanners hold on to files for a moment
@@ -48,8 +47,8 @@ class UpdateError(Exception):
 def work_dir() -> Path:
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-        return base / NAME / "Update"
-    return Path.home() / "Library" / "Caches" / NAME / "Update"
+        return base / APP_NAME / "Update"
+    return Path.home() / "Library" / "Caches" / APP_NAME / "Update"
 
 
 def installed_app() -> Path | None:
@@ -63,7 +62,7 @@ def installed_app() -> Path | None:
 
 
 def exe_in(app: Path) -> Path:
-    return app / "Contents" / "MacOS" / NAME if sys.platform == "darwin" else app / f"{NAME}.exe"
+    return app / "Contents" / "MacOS" / APP_NAME if sys.platform == "darwin" else app / f"{APP_NAME}.exe"
 
 
 def blocked_reason(app: Path | None) -> str | None:
@@ -71,14 +70,14 @@ def blocked_reason(app: Path | None) -> str | None:
     if app is None:
         return "This copy can't update itself."
     if "AppTranslocation" in app.parts:  # macOS runs it from a read-only copy until it's moved
-        return "Move Indoor Trainer to your Applications folder so it can update itself."
+        return f"Move {APP_NAME} to your Applications folder so it can update itself."
     try:
-        with tempfile.TemporaryDirectory(dir=app.parent, prefix=".indoor-trainer-"):
+        with tempfile.TemporaryDirectory(dir=app.parent, prefix=".cranker-"):
             pass
         if not os.access(app, os.W_OK):
             raise PermissionError
     except OSError:
-        return f"Indoor Trainer can't change files in {app.parent}, so it can't update itself."
+        return f"{APP_NAME} can't change files in {app.parent}, so it can't update itself."
     return None
 
 
@@ -136,13 +135,13 @@ def _unpack(archive: Path, into: Path) -> Path:
         _run([*attach, "-mountpoint", str(mount)], 120)
         try:
             # ditto keeps the bundle's symlinks, permissions and code signature intact.
-            _run(["ditto", str(mount / f"{NAME}.app"), str(into / f"{NAME}.app")], 300)
+            _run(["ditto", str(mount / f"{APP_NAME}.app"), str(into / f"{APP_NAME}.app")], 300)
         finally:
             _unmount(mount)
-        return into / f"{NAME}.app"
+        return into / f"{APP_NAME}.app"
     with zipfile.ZipFile(archive) as z:
         z.extractall(into)
-    return into / NAME
+    return into / APP_NAME
 
 
 def _clean_env() -> dict[str, str]:

@@ -154,7 +154,7 @@ def test_prepare_refuses_bad_downloads(apps, tmp_path, monkeypatch):
         updater.prepare(bad, "2027.1.1")
     empty = tmp_path / "empty.zip"
     with zipfile.ZipFile(empty, "w") as z:
-        z.writestr(f"{updater.NAME}/readme.txt", "no program in here")
+        z.writestr(f"{updater.APP_NAME}/readme.txt", "no program in here")
     with pytest.raises(updater.UpdateError, match="doesn't start"):
         updater.prepare(empty, "2027.1.1")
 
@@ -168,7 +168,7 @@ def test_prepare_refuses_bad_downloads(apps, tmp_path, monkeypatch):
     with pytest.raises(updater.UpdateError, match=r"2026\.1\.1"):
         updater.prepare(empty, "2027.1.1")
     says("2027.1.1")
-    assert updater.prepare(empty, "2027.1.1") == updater.work_dir() / "app" / updater.NAME
+    assert updater.prepare(empty, "2027.1.1") == updater.work_dir() / "app" / updater.APP_NAME
 
 
 def test_version_check_loads_the_app(tmp_path):

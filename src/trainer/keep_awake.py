@@ -64,7 +64,7 @@ def _begin_activity() -> int | None:
         objc,
         objc.objc_getClass(b"NSString"),
         b"stringWithUTF8String:",
-        (ctypes.c_char_p, b"Indoor trainer ride in progress"),
+        (ctypes.c_char_p, b"Cranker ride in progress"),
     )
     token = _send(
         objc,

@@ -1,6 +1,6 @@
 ---
 name: Create Workout
-description: Create a new indoor-trainer workout file (workouts/*.json) from a description like "4x8 min threshold" or "1 hour endurance", with targets as % of FTP
+description: Create a new Cranker workout file (workouts/*.json) from a description like "4x8 min threshold" or "1 hour endurance", with targets as % of FTP
 ---
 
 # Create a workout file

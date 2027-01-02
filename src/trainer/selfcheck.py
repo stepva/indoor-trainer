@@ -1,7 +1,7 @@
 """Check that a packaged build works on a machine with no trainer (used by CI).
 
-    "Indoor Trainer.exe" --self-check <folder>
-    "Indoor Trainer.app/Contents/MacOS/Indoor Trainer" --self-check <folder>
+    "Cranker.exe" --self-check <folder>
+    "Cranker.app/Contents/MacOS/Cranker" --self-check <folder>
 
 Imports templates, writes and reads back a FIT file, opens the real window and starts a Bluetooth
 scan, all on throwaway data. Writes report.txt and screenshots to the folder; exit code 0 = passed.

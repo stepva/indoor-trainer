@@ -19,6 +19,11 @@ from trainer import updater
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = sys.platform == "win32"
+OLD_NAME = "Indoor Trainer"  # until January 2027
+
+
+def shortcut(name: str) -> Path:
+    return Path(os.environ["APPDATA"]) / f"Microsoft/Windows/Start Menu/Programs/{name}.lnk"
 
 
 def install(url: str) -> int:
@@ -38,25 +43,30 @@ def check(app: Path, version: str) -> None:
         assert report.read_text(encoding="utf-8") == version
     if WINDOWS:
         assert not os.path.exists(f"{exe}:Zone.Identifier"), "marked as downloaded from the internet"
-        shortcut = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Indoor Trainer.lnk"
-        assert shortcut.exists(), "no Start menu shortcut"
+        assert shortcut(updater.APP_NAME).exists(), "no Start menu shortcut"
     else:
         marks = subprocess.run(["xattr", "-r", str(app)], capture_output=True, text=True).stdout
         assert "com.apple.quarantine" not in marks
         subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     assert updater.blocked_reason(app) is None, "installed where it can't update itself"
-    left = [p.name for p in app.parent.iterdir() if p.name.startswith(".Indoor")]
+    left = [p.name for p in app.parent.iterdir() if p.name.startswith(".Cranker")]
     assert not left, left
 
 
 def main() -> None:
     archive, version = Path(sys.argv[1]).resolve(), sys.argv[2]
     programs = Path(os.environ["LOCALAPPDATA"]) / "Programs" if WINDOWS else Path("/Applications")
-    app = programs / (updater.NAME if WINDOWS else f"{updater.NAME}.app")
+    app = programs / (updater.APP_NAME if WINDOWS else f"{updater.APP_NAME}.app")
+    old = app.with_name(app.name.replace(updater.APP_NAME, OLD_NAME))
+    old.mkdir(exist_ok=True)
+    if WINDOWS:
+        shortcut(OLD_NAME).touch()
     with local_release(archive, version) as url:
         for _ in range(2):  # a fresh install, then over the top of it
             assert install(url) == 0
             check(app, version)
+    assert not old.exists(), "the app is still there under its old name"
+    assert not WINDOWS or not shortcut(OLD_NAME).exists(), "the old shortcut is still there"
     with local_release(archive, version, damaged=True) as url:
         assert install(url) != 0, "installed a damaged download"
         check(app, version)

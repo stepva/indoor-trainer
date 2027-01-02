@@ -205,7 +205,7 @@ def release(qapp, tmp_path, monkeypatch):
     monkeypatch.setattr(updater, "work_dir", lambda: tmp_path / "work")
     monkeypatch.setattr(updater, "prepare", lambda path, _version: tmp_path / path.read_text()[:3])
     payload = b"new" + b"x" * 500_000
-    name = f"Indoor-Trainer-2027.2.3{'-windows.zip' if updates.sys.platform == 'win32' else '.dmg'}"
+    name = f"Cranker-2027.2.3{'-windows.zip' if updates.sys.platform == 'win32' else '.dmg'}"
     asset = {"name": name, "size": len(payload), "digest": "sha256:" + hashlib.sha256(payload).hexdigest()}
     answer = {"tag_name": "v2027.2.3", "assets": [asset]}
     served = {"payload": payload}

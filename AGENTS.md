@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Local macOS desktop app (PySide6 + asyncio via qasync) that drives a Van Rysel D500 indoor trainer in
+Cranker (`trainer.APP_NAME`; called Indoor Trainer until January 2027): local macOS desktop app (PySide6 + asyncio via qasync) that drives a Van Rysel D500 indoor trainer in
 **ERG mode** over BLE (FTMS), records heart rate from any BLE HR source (e.g. a Garmin in broadcast mode),
 and exports `.fit` activities plus a shareable summary image. Single user; no accounts, no cloud.
 `README.md` has installation and the end-user workflow; `docs/advanced.md` has the Zwift import, workout file format,
@@ -14,8 +14,8 @@ running from source, dev mode and the release steps.
   `MainWindow._setup_dev_mode`). Normal runs are unaffected.
 - `uv run trainer-build` (`trainer.build`, PyInstaller from the `dev` group) builds the standalone app from
   `packaging/indoor-trainer.spec` into `dist/` (`.app` with the Bluetooth `Info.plist` key on macOS, plus a
-  drag-to-Applications `Indoor-Trainer-<version>.dmg` made with `hdiutil`; a folder plus
-  `Indoor-Trainer-<version>-windows.zip` on Windows). Build on each target OS.
+  drag-to-Applications `Cranker-<version>.dmg` made with `hdiutil`; a folder plus
+  `Cranker-<version>-windows.zip` on Windows). Build on each target OS.
 - `.github/workflows/windows-build.yml` (pushes to `main` and `build/**`) and `mac-build.yml` (only `build/**`, as Mac
   runners are scarce) also run by hand and for releases. They build the Windows zip and the Apple Silicon dmg and run the packaged app with `--self-check` (`trainer.selfcheck`),
   which has no real Bluetooth.
@@ -44,7 +44,7 @@ running from source, dev mode and the release steps.
   and Linux with Python 3.11. macOS runners are slow, so run pytest locally on a Mac before pushing.
 - BLE hardware and a live ride can't be exercised headless. Don't claim those paths were tested.
 - Logs go to the terminal and a rotating `trainer.log` in the per-user log folder (`settings.log_dir()`:
-  `~/Library/Logs/Indoor Trainer/` on macOS, `%LOCALAPPDATA%\Indoor Trainer\Logs` on Windows), revealable
+  `~/Library/Logs/Cranker/` on macOS, `%LOCALAPPDATA%\Cranker\Logs` on Windows), revealable
   from Settings > Storage. Uncaught exceptions are logged.
 - First launch needs macOS Bluetooth permission for the Python process.
 
@@ -112,7 +112,7 @@ have their own way out, and ride and summary return to the tab they were opened 
   ride's FTP snapshot at start. Bias, the 30 W floor and trainer clamping apply to the resulting watts.
 - Files carry `"format": 2` (`model.FORMAT_VERSION`). `Workout.from_dict` raises on anything else and
   `WorkoutLibrary.list` skips such files with a logged warning; old absolute-watts files are not migrated.
-- Storage: `<workouts folder>/<slug>.json` (default `~/Documents/Indoor Trainer/Workouts`, configurable in Settings;
+- Storage: `<workouts folder>/<slug>.json` (default `~/Documents/Cranker/Workouts`, configurable in Settings;
   `MainWindow._change_workouts_dir` repoints the shared `WorkoutLibrary.root`). Renaming in the builder deletes the old file (`save(old_name=...)`).
   `Workout.from_dict` ignores unknown keys. `workouts/*.json` is gitignored (personal library).
 - Examples: `workout-examples/*.json` (tracked) are never copied automatically. The library's "Workout
@@ -223,21 +223,26 @@ Behaviours worth preserving:
 - `QSettings("indoor-trainer", "indoor-trainer")` via `settings._store()` (the only place that may construct
   it; it honours `TRAINER_SETTINGS_DIR` and the offscreen guard above). Add new settings as a getter/setter with a default in
   `settings.py` and expose them in `ui/settings_view.py`.
-- The rides and workouts folders default to `~/Documents/Indoor Trainer/{Rides,Workouts}` (a packaged app's
-  bundle is read-only and replaced on update) and can be changed on the Settings screen.
+- The rides and workouts folders default to `~/Documents/Cranker/{Rides,Workouts}` (a packaged app's
+  bundle is read-only and replaced on update) and can be changed on the Settings screen. People who already have
+  `~/Documents/Indoor Trainer` and no `Cranker` folder keep using the old one (`settings._data_dir`); nothing is moved.
   `settings.migrate_legacy_dirs()` (run once at startup, source checkouts only, guarded by a key that
   `reset_all` keeps) pins the old `<project>/rides` / `<project>/workouts` when they hold files and no folder
   was chosen, so existing data doesn't vanish. Nothing is moved.
   `MainWindow._change_rides_dir` switches it live by updating `ride_view.rides_dir`,
   `rides_view._rides_dir`, and `results_log.path`, then re-runs autosave recovery and FIT backfill. Existing
   rides aren't moved. Update that method if another component starts caching the folder.
+- The repo, the `QSettings` store, the bundle id (`com.indoor-trainer.app`) and the spec's file name keep the old name
+  on purpose. Changing the store would lose everyone's settings.
 
 ## Self-update
 
 - `packaging/launch.py` has the hidden modes: `--version-check` (does the unpacked app load?), `--finish-update`
   (run by the *new* copy from the work folder: wait for the old process, swap, open, roll back) and `--self-update`
   (presses the button, for `scripts/test_update.py`). An already installed version starts the swap, so its command
-  lines and the release file names must keep working.
+  lines, the release file names and the app's name (`APP_NAME`, used for the bundle, folder and exe) must keep working.
+  The rename to Cranker broke that once, knowingly: versions up to 2027.1.2.3 refuse the update ("Indoor Trainer.app"
+  isn't in it), stay as they are and offer the download page. `install.sh` / `install.ps1` replace them.
 - The new app gets `--after-update <marker>` and must write its pid at once and "up" when its window shows
   (`updater.started`), otherwise the old version is put back and opened with `--update-failed`.
 - Windows: nothing may keep a handle on the old folder, hence the DLL directory, working directory and environment

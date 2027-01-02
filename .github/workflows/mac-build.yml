@@ -43,10 +43,10 @@ jobs:
         run: |
           hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg"
           test -L "$RUNNER_TEMP/dmg/Applications"
-          ditto "$RUNNER_TEMP/dmg/Indoor Trainer.app" "$RUNNER_TEMP/Indoor Trainer.app"
+          ditto "$RUNNER_TEMP/dmg/Cranker.app" "$RUNNER_TEMP/Cranker.app"
           hdiutil detach "$RUNNER_TEMP/dmg"
-          codesign --verify --deep --strict "$RUNNER_TEMP/Indoor Trainer.app"
-          exe="$RUNNER_TEMP/Indoor Trainer.app/Contents/MacOS/Indoor Trainer"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Cranker.app"
+          exe="$RUNNER_TEMP/Cranker.app/Contents/MacOS/Cranker"
           lipo "$exe" -verify_arch arm64
           # macOS has no `timeout`; perl's alarm carries over to the app and kills it if it hangs.
           perl -e 'alarm 120; exec @ARGV' "$exe" --self-check check
@@ -55,7 +55,7 @@ jobs:
           app=$!
           sleep 10
           kill "$app" || { echo "The app closed by itself"; exit 1; }
-          log="$HOME/Library/Logs/Indoor Trainer/trainer.log"
+          log="$HOME/Library/Logs/Cranker/trainer.log"
           test -f "$log"
           if grep -E "ERROR|CRITICAL|Traceback" "$log"; then cat "$log"; echo "Errors in the log"; exit 1; fi
       - name: Check the app knows its version
@@ -72,7 +72,7 @@ jobs:
           path: check
       - uses: actions/upload-artifact@v7
         with:
-          name: Indoor-Trainer-mac
+          name: Cranker-mac
           path: dist/*.dmg
           if-no-files-found: error
       - name: Install it with install.sh
@@ -82,4 +82,4 @@ jobs:
         run: |
           perl -pi -e 's/^__version__ = .*/__version__ = "9999.1.1"/' src/trainer/__init__.py
           uv run trainer-build
-          uv run python scripts/test_update.py "/Applications/Indoor Trainer.app" dist/Indoor-Trainer-9999.1.1.dmg 9999.1.1
+          uv run python scripts/test_update.py "/Applications/Cranker.app" dist/Cranker-9999.1.1.dmg 9999.1.1

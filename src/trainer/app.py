@@ -11,13 +11,11 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
-from . import settings, updater
+from . import APP_NAME, settings, updater
 from .icon import make_icon
 from .ui import theme
 from .ui.main_window import MainWindow
 from .updates import UpdateChecker
-
-APP_NAME = "Indoor Trainer"
 
 
 def make_app() -> QApplication:

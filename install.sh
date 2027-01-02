@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs the latest Indoor Trainer on an Apple Silicon Mac:
+# Installs the latest Cranker on an Apple Silicon Mac:
 #
 #   curl -fsSL https://raw.githubusercontent.com/stepva/indoor-trainer/main/install.sh | bash
 #
@@ -8,7 +8,8 @@
 
 set -euo pipefail
 
-NAME="Indoor Trainer"
+NAME="Cranker"
+OLD_NAME="Indoor Trainer" # until January 2027; an app with this name is replaced
 RELEASE_URL="${INDOOR_TRAINER_RELEASE_URL:-https://api.github.com/repos/stepva/indoor-trainer/releases/latest}"
 
 fail() {
@@ -17,6 +18,8 @@ fail() {
 }
 
 field() { plutil -extract "$1" raw -o - "$tmp/release.json" 2>/dev/null; }
+
+has_app() { [ -d "$1/$NAME.app" ] || [ -d "$1/$OLD_NAME.app" ]; }
 
 clean_up() {
   hdiutil detach "$tmp/mount" -force >/dev/null 2>&1 || true
@@ -47,25 +50,32 @@ main() {
   [ "sha256:$(shasum -a 256 "$tmp/app.dmg" | cut -d ' ' -f 1)" = "$digest" ] ||
     fail "The download was damaged. Please try again."
 
-  local folder="/Applications"
-  if [ ! -w "$folder" ] || { [ -d "$HOME/Applications/$NAME.app" ] && [ ! -d "$folder/$NAME.app" ]; }; then
-    folder="$HOME/Applications"
-    mkdir -p "$folder"
-  fi
-  local app="$folder/$NAME.app"
-  if pgrep -f "$app/Contents/MacOS/" >/dev/null; then
-    fail "$NAME is open. Quit it and run this again."
-  fi
-
-  echo "Installing to $folder..."
   mkdir "$tmp/mount"
   hdiutil attach "$tmp/app.dmg" -nobrowse -readonly -noautoopen -mountpoint "$tmp/mount" >/dev/null ||
     fail "Couldn't open the disk image."
+  [ -d "$tmp/mount/$NAME.app" ] || NAME="$OLD_NAME" # a release from before the new name
+
+  local folder="/Applications"
+  if [ ! -w "$folder" ] || { has_app "$HOME/Applications" && ! has_app "$folder"; }; then
+    folder="$HOME/Applications"
+    mkdir -p "$folder"
+  fi
+  local app="$folder/$NAME.app" old="$folder/$OLD_NAME.app" open_app
+  for open_app in "$app" "$old"; do
+    if pgrep -f "$open_app/Contents/MacOS/" >/dev/null; then
+      fail "$(basename "$open_app" .app) is open. Quit it and run this again."
+    fi
+  done
+
+  echo "Installing to $folder..."
   new="$folder/.$NAME.app.installing"
   rm -rf "$new"
   ditto "$tmp/mount/$NAME.app" "$new" || fail "Couldn't copy the app to $folder."
   rm -rf "$app" || fail "Couldn't replace the old version in $folder."
   mv "$new" "$app"
+  if [ "$app" != "$old" ] && [ -d "$old" ]; then
+    rm -rf "$old" || echo "Couldn't remove $old. You can delete it yourself."
+  fi
 
   echo "Done. Allow Bluetooth when it asks, so it can find your trainer."
   [ -n "${INDOOR_TRAINER_NO_OPEN:-}" ] || open "$app"

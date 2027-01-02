@@ -1,4 +1,4 @@
-# Indoor Trainer
+# Cranker
 
 A small local app for macOS and Windows that connects to a **Decathlon Van Rysel D500** indoor
 trainer over Bluetooth (FTMS), drives it in **ERG mode** through a ready-made
@@ -40,6 +40,11 @@ only do it if you trust this project. You can read the scripts first: [install.s
 
 Allow **Bluetooth** if asked, and don't pair the trainer in your computer's own settings; the app finds it itself.
 
+### If you have Indoor Trainer
+
+That's the old name of this app. It can't update itself to Cranker, so run the quick install above once: it replaces the
+old app and keeps your rides, workouts and settings. If you install by hand instead, delete the old app yourself.
+
 ### Install by hand
 
 Download the latest version from the [Releases page](https://github.com/stepva/indoor-trainer/releases).
@@ -49,15 +54,15 @@ No Python needed. To run the code directly instead, see [Run from source](docs/a
 
 Needs a Mac with Apple Silicon (M1 or later).
 
-1. Open `Indoor-Trainer-<version>.dmg` and drag **Indoor Trainer** onto **Applications**.
+1. Open `Cranker-<version>.dmg` and drag **Cranker** onto **Applications**.
 2. Open it from Applications. If macOS blocks it, go to **System Settings → Privacy & Security** and click
    **Open Anyway**: the app isn't notarized by Apple. This is only needed the first time.
 3. Allow **Bluetooth** when asked. You can change this later in **System Settings → Privacy & Security → Bluetooth**.
 
 #### Windows
 
-1. Right-click `Indoor-Trainer-<version>-windows.zip` → **Extract All…**. Don't run it from inside the zip.
-2. Open the extracted folder and double-click **Indoor Trainer.exe**. Keep the files next to it together.
+1. Right-click `Cranker-<version>-windows.zip` → **Extract All…**. Don't run it from inside the zip.
+2. Open the extracted folder and double-click **Cranker.exe**. Keep the files next to it together.
 3. If Windows says "Windows protected your PC", click **More info → Run anyway**: the app isn't signed.
 4. Turn Bluetooth on. Don't pair the trainer in Windows settings; the app finds it itself.
 
@@ -86,7 +91,8 @@ ready. Your rides, workouts and settings are kept, and if the new version doesn'
 
 ## Files
 
-By default everything lives in `~/Documents/Indoor Trainer/` (both folders can be changed in Settings):
+By default everything lives in `~/Documents/Cranker/` (both folders can be changed in Settings;
+if you used the app when it was called Indoor Trainer, it's still `~/Documents/Indoor Trainer/`):
 
 - `Workouts/*.json` — your workout library
 - `Rides/*.fit`     — exported activities (upload these)
