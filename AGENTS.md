@@ -244,6 +244,8 @@ Behaviours worth preserving:
 - Mac builds are ad-hoc signed, so macOS asks for Bluetooth again after each update. Signing every build with one
   self-made certificate would keep the permission (tried on macOS 26; not done yet).
 - There is no separate signing key: whoever can publish a release can update everyone.
+- `install.sh` / `install.ps1` (README's quick install) fetch the latest release, so changes to them go live as soon as
+  they're on `main`. `scripts/test_install.py` runs them on a packaged build; the build workflows do that too.
 - After changing any of this, run a real update with packaged builds (`scripts/test_update.py`); the build workflows do.
 
 ## Conventions

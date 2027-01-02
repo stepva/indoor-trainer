@@ -7,18 +7,15 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import signal
 import subprocess
 import sys
 import tempfile
-import threading
 import time
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+from local_release import local_release
 
 from trainer import settings, updater
 
@@ -31,26 +28,10 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         out = Path(tmp)
-        server = ThreadingHTTPServer(
-            ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=archive.parent)
-        )
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{server.server_port}"
-        release = archive.parent / "release.json"
-        asset = {
-            "name": archive.name,
-            "browser_download_url": f"{base}/{archive.name}",
-            "size": archive.stat().st_size,
-            "digest": "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest(),
-        }
-        release.write_text(json.dumps({"tag_name": f"v{version}", "assets": [asset]}))
-
-        # Started inside its own folder, as a double click does on Windows.
-        subprocess.run(
-            [str(exe), "--self-update", str(out), f"{base}/release.json"], cwd=exe.parent, timeout=400
-        )
+        with local_release(archive, version) as url:
+            # Started inside its own folder, as a double click does on Windows.
+            subprocess.run([str(exe), "--self-update", str(out), url], cwd=exe.parent, timeout=400)
         print((out / "report.txt").read_text(encoding="utf-8"))
-        release.unlink()
 
         deadline = time.monotonic() + 240
         text = ""

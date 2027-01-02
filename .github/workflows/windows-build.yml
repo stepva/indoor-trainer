@@ -72,10 +72,13 @@ jobs:
           name: Indoor-Trainer-windows
           path: dist/*-windows.zip
           if-no-files-found: error
+      - name: Install it with install.ps1
+        shell: bash
+        run: uv run python scripts/test_install.py dist/*-windows.zip "$(uv run python -c "import trainer; print(trainer.__version__)")"
       # Last, because it replaces dist/. If it fails, the release isn't drafted.
       - name: Let the app update itself to a newer build
         shell: bash
         run: |
           perl -pi -e 's/^__version__ = .*/__version__ = "9999.1.1"/' src/trainer/__init__.py
           uv run trainer-build
-          uv run python scripts/test_update.py "unzipped/Indoor Trainer" dist/Indoor-Trainer-9999.1.1-windows.zip 9999.1.1
+          uv run python scripts/test_update.py "$LOCALAPPDATA/Programs/Indoor Trainer" dist/Indoor-Trainer-9999.1.1-windows.zip 9999.1.1

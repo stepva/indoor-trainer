@@ -16,10 +16,36 @@ whether there's a newer version, which you can turn off in Settings.
 
 ## Install
 
+### Quick install
+
+Paste one line into a terminal. It downloads the latest version from this page's
+[Releases](https://github.com/stepva/indoor-trainer/releases), checks it and installs it. Run it again to repair or
+update.
+
+**Mac** (Apple Silicon, M1 or later), in **Terminal**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/stepva/indoor-trainer/main/install.sh | bash
+```
+
+**Windows**, in **PowerShell**:
+
+```powershell
+irm https://raw.githubusercontent.com/stepva/indoor-trainer/main/install.ps1 | iex
+```
+
+The app isn't signed by Apple or Microsoft. Installed this way you normally won't see their warning about that, so
+only do it if you trust this project. You can read the scripts first: [install.sh](install.sh),
+[install.ps1](install.ps1).
+
+Allow **Bluetooth** if asked, and don't pair the trainer in your computer's own settings; the app finds it itself.
+
+### Install by hand
+
 Download the latest version from the [Releases page](https://github.com/stepva/indoor-trainer/releases).
 No Python needed. To run the code directly instead, see [Run from source](docs/advanced.md#run-from-source).
 
-### Mac
+#### Mac
 
 Needs a Mac with Apple Silicon (M1 or later).
 
@@ -28,7 +54,7 @@ Needs a Mac with Apple Silicon (M1 or later).
    **Open Anyway**: the app isn't notarized by Apple. This is only needed the first time.
 3. Allow **Bluetooth** when asked. You can change this later in **System Settings → Privacy & Security → Bluetooth**.
 
-### Windows
+#### Windows
 
 1. Right-click `Indoor-Trainer-<version>-windows.zip` → **Extract All…**. Don't run it from inside the zip.
 2. Open the extracted folder and double-click **Indoor Trainer.exe**. Keep the files next to it together.

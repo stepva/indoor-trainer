@@ -75,10 +75,11 @@ jobs:
           name: Indoor-Trainer-mac
           path: dist/*.dmg
           if-no-files-found: error
+      - name: Install it with install.sh
+        run: uv run python scripts/test_install.py dist/*.dmg "$(uv run python -c "import trainer; print(trainer.__version__)")"
       # Last, because it replaces dist/. If it fails, the release isn't drafted.
       - name: Let the app update itself to a newer build
         run: |
-          ditto "$RUNNER_TEMP/Indoor Trainer.app" "/Applications/Indoor Trainer.app"
           perl -pi -e 's/^__version__ = .*/__version__ = "9999.1.1"/' src/trainer/__init__.py
           uv run trainer-build
           uv run python scripts/test_update.py "/Applications/Indoor Trainer.app" dist/Indoor-Trainer-9999.1.1.dmg 9999.1.1
