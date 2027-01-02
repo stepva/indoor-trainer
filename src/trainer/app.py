@@ -67,10 +67,11 @@ def main() -> None:
 
     window = MainWindow(workouts_dir=workouts_dir, rides_dir=rides_dir)
     window.show()
-    notice = window.library_view.update_notice
+    notice = window.update_notice
     UpdateChecker(notice.refresh, parent=window).start()
     if updater.UPDATE_FAILED in sys.argv:
         notice.updater.fail("The update didn't work, so your previous version was put back.")
+        QTimer.singleShot(500, notice.open_panel)
     QTimer.singleShot(1000, window_is_up)
 
     with loop:

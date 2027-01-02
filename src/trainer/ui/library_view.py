@@ -29,7 +29,6 @@ from ..recording.results import ResultsLog, workout_history
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
 from . import theme
-from .update_notice import UpdateNotice
 from .widgets import ToggleSwitch, WorkoutBar, reveal_file
 
 
@@ -293,9 +292,6 @@ class LibraryView(QWidget):
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
-        self.update_notice = UpdateNotice()
-        root.addWidget(self.update_notice)
-
         self.search = QLineEdit()
         self.search.setPlaceholderText('Search workouts (name or step, e.g. "threshold", "vo2")')
         self.search.setClearButtonEnabled(True)
@@ -396,7 +392,6 @@ class LibraryView(QWidget):
         self.refresh()
 
     def refresh(self) -> None:
-        self.update_notice.refresh()
         self.list.clear()
         workouts = self._lib.list()
         history = {}

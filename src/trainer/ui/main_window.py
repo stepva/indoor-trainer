@@ -27,6 +27,7 @@ from .ride_view import RideView
 from .rides_view import RidesView, delete_ride
 from .settings_view import SettingsView
 from .summary_view import FinishedRide, SummaryView, apply_plan_targets, compute_stats
+from .update_notice import UpdateNotice
 
 log = logging.getLogger(__name__)
 
@@ -44,12 +45,14 @@ class MainWindow(QMainWindow):
         backfill_from_fit_dir(self.results_log, rides_dir)  # import pre-log FIT rides
 
         self.stack = QStackedWidget()
+        self.update_notice = UpdateNotice()
         self.nav = NavBar(
             [
                 ("Workouts", self._show_library),
                 ("Past rides", self._show_rides),
                 ("Settings", self._show_settings),
-            ]
+            ],
+            right=self.update_notice,
         )
         central = QWidget()
         col = QVBoxLayout(central)
@@ -124,6 +127,7 @@ class MainWindow(QMainWindow):
         if on_tab:
             self._last_tab = self._tabs.index(screen)
             self.nav.set_current(self._last_tab)
+            self.update_notice.refresh()  # the setting may have changed
 
     def _show_last_tab(self) -> None:
         """Back to the tab a ride or summary was opened from."""

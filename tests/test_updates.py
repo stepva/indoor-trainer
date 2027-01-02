@@ -95,22 +95,64 @@ def test_checker_asks_the_server(qapp):
     assert updates.available("2027.1.1") == "2027.2.3"
 
 
-def test_library_shows_and_hides_the_notice(qapp, tmp_path, monkeypatch):
-    from trainer.ui import library_view
-    from trainer.workout.library import WorkoutLibrary
+@pytest.fixture
+def notice(qapp, monkeypatch):
+    from trainer.ui.update_notice import UpdateNotice
 
     real = updates.available
     monkeypatch.setattr(updates, "available", lambda: real("2027.1.1"))
-    view = library_view.LibraryView(WorkoutLibrary(tmp_path), lambda _w: None, lambda _w: None)
-    notice = view.update_notice
+    monkeypatch.setattr(updater, "blocked_reason", lambda _app: None)
+    n = UpdateNotice()
+    yield n
+    n.panel.hide()
+    n.deleteLater()
+
+
+def shown_buttons(notice) -> list[str]:
+    buttons = (notice.update_btn, notice.cancel_btn, notice.page_btn, notice.skip_btn)
+    return [b.text() for b in buttons if not b.isHidden()]
+
+
+def test_notice_appears_and_can_be_skipped(notice):
     assert notice.isHidden()
     settings.set_latest_version("2027.2.3", time.time())
-    view.refresh()
-    assert not notice.isHidden() and "2027.2.3" in notice.label.text()
-    assert notice.update_btn.isHidden() and notice.page_btn.text() == "Download"  # running from source
+    notice.refresh()
+    assert not notice.isHidden() and notice.text() == "Update available"
+    notice.click()
+    assert notice.panel.isVisible() and "2027.2.3" in notice.panel.title.text()
+    assert shown_buttons(notice) == ["Update", "Skip"]
     notice.skip_btn.click()
     assert settings.get_dismissed_version() == "2027.2.3"
-    assert notice.isHidden()
+    assert notice.isHidden() and not notice.panel.isVisible()
+
+
+def test_notice_follows_the_update(notice, monkeypatch):
+    calls = []
+    for name in ("begin", "cancel", "install"):
+        monkeypatch.setattr(notice.updater, name, lambda name=name: calls.append(name))
+    settings.set_latest_version("2027.2.3", time.time())
+    notice.refresh()
+    notice.click()
+    notice.update_btn.click()
+    assert calls == ["begin"] and not notice.panel.isVisible()
+    notice.updater.percent = 43
+    notice.updater._set("downloading")
+    assert notice.text() == "Downloading 43%" and shown_buttons(notice) == ["Cancel download"]
+    notice.updater._set("failed", "The download was damaged.")
+    notice.click()
+    assert notice.panel.text.text() == "The download was damaged."
+    assert shown_buttons(notice) == ["Try again", "Download"]
+    notice.updater._set("ready")
+    assert not notice.panel.isVisible() and notice.text() == "Restart to update"
+    notice.click()
+    assert calls == ["begin", "install"] and not notice.panel.isVisible()
+
+
+def test_notice_offers_the_download_page_if_the_app_cannot_update(notice, monkeypatch):
+    monkeypatch.setattr(updater, "blocked_reason", lambda _app: "Move it first.")
+    settings.set_latest_version("2027.2.3", time.time())
+    notice.refresh()
+    assert notice.panel.text.text() == "Move it first." and shown_buttons(notice) == ["Download", "Skip"]
 
 
 # ---- downloading ------------------------------------------------------------

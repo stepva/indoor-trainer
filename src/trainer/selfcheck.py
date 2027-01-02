@@ -107,7 +107,7 @@ async def _update(out: Path, url: str, report: list[str]) -> None:
     settings.set_check_updates(False)
     window = MainWindow(workouts_dir=out / "Workouts", rides_dir=out / "Rides")
     window.show()
-    notice = window.library_view.update_notice
+    notice = window.update_notice
     notice.updater.url = url
     notice.updater.quit = lambda: None  # this process ends by itself
     notice.update_btn.click()
@@ -115,7 +115,7 @@ async def _update(out: Path, url: str, report: list[str]) -> None:
         await asyncio.sleep(0.2)
     assert notice.updater.state == "ready", notice.updater.error
     window.grab().save(str(out / "ready.png"))
-    notice.restart_btn.click()
+    notice.click()
     assert notice.updater.state == "ready", notice.updater.error
     report.append(f"from {__version__} to {notice.updater.version}: handed over")
 

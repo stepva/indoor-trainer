@@ -95,7 +95,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `ui/settings_view.py` | Settings screen |
 | `ui/widgets.py` | `MetricTile` (optional background `Trend` graph via `set_trend`)/`StepperTile`, `WorkoutBar` (profile + progress cursor; `hover_info=True` adds per-step hover tooltips, used on the ride screen), `build_profile_segments`, and the per-OS helpers `play_system_sound` and `reveal_file` |
 | `ui/theme.py` | Palette, Coggan 7-zone colours, global stylesheet (QSS) |
-| `ui/update_notice.py` | The update bar above the workouts: Update, progress, Restart to update |
+| `ui/update_notice.py` | `UpdateNotice`: pill at the end of the tab bar (available, progress, Restart to update) and the panel it opens |
 
 Screens are wired by plain callbacks passed to constructors (`on_back`, `on_start`, `on_summary`, ...), not
 signals between screens. `MainWindow` is the only place that knows about more than one screen.
