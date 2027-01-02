@@ -63,9 +63,9 @@ Needs a Mac with Apple Silicon (M1 or later).
 
 ### Updates
 
-When there's a newer version, **Update available** appears at the top right. Click it, then **Update**, then
-**Restart to update** when it's ready. Your rides, workouts and settings are kept, and if the new version doesn't start, the old one comes
-back. On a Mac, keep the app in **Applications**, and click **Allow** if it asks for Bluetooth again afterwards.
+The app looks for a newer version once a day when it starts, or when you click **Check now** in Settings. If there is
+one, **Update available** appears at the top right. Click it, then **Update**, then **Restart to update** when it's
+ready. Your rides, workouts and settings are kept, and if the new version doesn't start, the old one comes back. On a Mac, keep the app in **Applications**, and click **Allow** if it asks for Bluetooth again afterwards.
 
 ## Workflow
 

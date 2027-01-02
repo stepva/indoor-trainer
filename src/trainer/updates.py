@@ -48,10 +48,10 @@ def is_newer(candidate: str, current: str) -> bool:
     return new is not None and old is not None and new > old
 
 
-def available(current: str = __version__) -> str | None:
-    """The newer version to tell the rider about, if any."""
+def available(current: str = __version__, *, asked: bool = False) -> str | None:
+    """The newer version to tell the rider about, if any. `asked`: they checked by hand, so the setting doesn't count."""
     latest = settings.get_latest_version()
-    if not settings.get_check_updates() or latest == settings.get_dismissed_version():
+    if not (asked or settings.get_check_updates()) or latest == settings.get_dismissed_version():
         return None
     return latest if is_newer(latest, current) else None
 
@@ -92,15 +92,24 @@ class UpdateChecker(QObject):
     `parent` must outlive the check: dropping this right after an answer can crash Qt's network thread.
     """
 
-    def __init__(self, on_checked: Callable[[], None], parent: QObject, url: str = LATEST_API_URL) -> None:
+    def __init__(
+        self,
+        on_checked: Callable[[], None],
+        parent: QObject,
+        url: str = LATEST_API_URL,
+        on_failed: Callable[[], None] = lambda: None,
+    ) -> None:
         super().__init__(parent)
         self._on_checked = on_checked
+        self._on_failed = on_failed
         self._url = url
         self._net = QNetworkAccessManager(self)
 
     def start(self, current: str = __version__) -> None:
-        if not check_due(current):
-            return
+        if check_due(current):
+            self.check_now(current)
+
+    def check_now(self, current: str = __version__) -> None:
         reply = self._net.get(_api_request(self._url, current))
         reply.finished.connect(lambda: self._finished(reply))
 
@@ -110,6 +119,7 @@ class UpdateChecker(QObject):
             self._on_checked()
         else:
             log.info("Update check got no answer: %s", reply.errorString())  # usually just offline
+            self._on_failed()
         reply.deleteLater()
 
 

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import __version__, physics, settings
+from .. import __version__, physics, settings, updates
 from ..settings import DEFAULT_RIDES_DIR, DEFAULT_WORKOUTS_DIR
 from ..updates import is_release
 from . import theme
@@ -92,10 +92,13 @@ class SettingsView(QWidget):
         workouts_dir: Path,
         on_rides_dir_changed: Callable[[Path | None], None],
         on_workouts_dir_changed: Callable[[Path | None], None],
+        on_update_found: Callable[[], None],
     ) -> None:
         super().__init__()
         self._on_changed = on_rides_dir_changed
         self._on_workouts_changed = on_workouts_dir_changed
+        self._on_update_found = on_update_found
+        self._checker = updates.UpdateChecker(self._checked, parent=self, on_failed=self._check_failed)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(20, 18, 20, 0)
@@ -232,6 +235,14 @@ class SettingsView(QWidget):
             "Asks GitHub once a day, when the app starts, if there's a newer version. No ride data is sent.",
             self.check_updates_check,
         )
+        self.check_now_btn = QPushButton("Check now")
+        self.check_now_btn.setEnabled(is_release())
+        self.check_now_btn.clicked.connect(self._check_now)
+        self.check_now_label = updates_card.add_row(
+            "Installed version",
+            __version__ if is_release() else "Running from source, so there's nothing to update.",
+            self.check_now_btn,
+        )
         root.addWidget(updates_card)
         root.addSpacing(16)
 
@@ -349,6 +360,27 @@ class SettingsView(QWidget):
     def _forget_hr(self) -> None:
         settings.clear_hr_device()
         self._refresh_trainer()
+
+    def _check_now(self) -> None:
+        self.check_now_btn.setEnabled(False)
+        self.check_now_label.setText("Checking…")
+        self._checker.check_now()
+
+    def _checked(self) -> None:
+        self.check_now_btn.setEnabled(True)
+        settings.set_dismissed_version("")  # asking again brings back a skipped version
+        version = updates.available(asked=True)
+        if version is None:
+            self.check_now_label.setText(f"{__version__} is the latest version.")
+            return
+        self.check_now_label.setText(
+            f"You have {__version__}. Version {version} is available: see the top right."
+        )
+        self._on_update_found()
+
+    def _check_failed(self) -> None:
+        self.check_now_btn.setEnabled(True)
+        self.check_now_label.setText("Couldn't reach GitHub. Check your internet connection and try again.")
 
     def _reset_all(self) -> None:
         answer = QMessageBox.question(

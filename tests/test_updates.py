@@ -100,7 +100,7 @@ def notice(qapp, monkeypatch):
     from trainer.ui.update_notice import UpdateNotice
 
     real = updates.available
-    monkeypatch.setattr(updates, "available", lambda: real("2027.1.1"))
+    monkeypatch.setattr(updates, "available", lambda **kw: real("2027.1.1", **kw))
     monkeypatch.setattr(updater, "blocked_reason", lambda _app: None)
     n = UpdateNotice()
     yield n
@@ -153,6 +153,47 @@ def test_notice_offers_the_download_page_if_the_app_cannot_update(notice, monkey
     settings.set_latest_version("2027.2.3", time.time())
     notice.refresh()
     assert notice.panel.text.text() == "Move it first." and shown_buttons(notice) == ["Download", "Skip"]
+
+
+def test_check_now(notice, tmp_path, monkeypatch):
+    from trainer.ui.settings_view import SettingsView
+
+    view = SettingsView(tmp_path, tmp_path, lambda _p: None, lambda _p: None, notice.show_found)
+    asked = []
+    monkeypatch.setattr(view._checker, "check_now", lambda: asked.append(True))
+    assert not view.check_now_btn.isEnabled()  # the tests run from source
+    view._check_now()
+    assert asked and view.check_now_label.text() == "Checking…"
+    view._check_failed()
+    assert view.check_now_btn.isEnabled() and "Couldn't reach GitHub" in view.check_now_label.text()
+
+    settings.set_latest_version("2027.1.1", time.time())
+    view._checked()
+    assert "is the latest version" in view.check_now_label.text() and notice.isHidden()
+
+    # Shown even if it was skipped and automatic checks are off.
+    settings.set_latest_version("2027.2.3", time.time())
+    settings.set_dismissed_version("2027.2.3")
+    settings.set_check_updates(False)
+    view._checked()
+    assert "2027.2.3 is available" in view.check_now_label.text() and not notice.isHidden()
+    notice.skip_btn.click()
+    assert notice.isHidden()
+
+
+def test_check_now_ignores_the_daily_limit_and_reports_failure(qapp):
+    settings.set_latest_version("", time.time())
+    failed = []
+    checker = updates.UpdateChecker(
+        lambda: None, parent=qapp, url="http://127.0.0.1:1/", on_failed=lambda: failed.append(True)
+    )
+    checker.start("2027.1.1")
+    checker.check_now("2027.1.1")
+    deadline = time.monotonic() + 10
+    while not failed and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.01)
+    assert failed == [True]
 
 
 # ---- downloading ------------------------------------------------------------

@@ -77,6 +77,7 @@ class UpdateNotice(QPushButton):
         self.updater.changed.connect(self.refresh)
         self._blocked: str | None = None
         self._blocked_known = False
+        self._asked = False
 
         self.panel = _Panel(self)
         self.update_btn = QPushButton()
@@ -103,7 +104,7 @@ class UpdateNotice(QPushButton):
         return self._blocked
 
     def refresh(self) -> None:
-        u, version = self.updater, updates.available()
+        u, version = self.updater, updates.available(asked=self._asked)
         idle, failed = u.state == "idle", u.state == "failed"
         shown = not idle or version is not None
         self.setVisible(shown)
@@ -144,6 +145,11 @@ class UpdateNotice(QPushButton):
         self.skip_btn.setVisible(idle)
         if self.panel.isVisible():
             self._place_panel()
+
+    def show_found(self) -> None:
+        """After a check by hand: show the result even if automatic checks are off."""
+        self._asked = True
+        self.refresh()
 
     def open_panel(self) -> None:
         self._place_panel()

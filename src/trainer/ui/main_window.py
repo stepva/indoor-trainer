@@ -97,6 +97,7 @@ class MainWindow(QMainWindow):
             workouts_dir,
             on_rides_dir_changed=self._change_rides_dir,
             on_workouts_dir_changed=self._change_workouts_dir,
+            on_update_found=self.update_notice.show_found,
         )
         self.stack.addWidget(self.settings_view)
 
