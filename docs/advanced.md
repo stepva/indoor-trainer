@@ -90,5 +90,10 @@ To publish one:
 
 If something is wrong, delete the draft, fix it and run **Release** again.
 
+Keep the file names as they are: installed copies find their update by them (`.dmg`, `-windows.zip`) and compare it
+with the checksum GitHub shows for the file. Both builds also let the packaged app update itself to a newer build
+(`scripts/test_update.py`), and no draft is made if that fails.
+
 The apps aren't signed with paid Apple or Microsoft certificates, so people see a security warning the first time
-they open them. The README's install steps cover that.
+they open them. The README's install steps cover that. Updates the app
+installs itself don't show it.

@@ -71,7 +71,8 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `app.py` | Entry point: legacy folder migration, logging, `QApplication`, Fusion style + QSS theme, qasync loop, opens `MainWindow` |
 | `icon.py` | Code-drawn app icon: window icon, plus `.icns`/`.ico` written by `trainer-build` into `build/icon/` for the spec |
 | `settings.py` | `QSettings` getters/setters with defaults (rides/workouts folders, FTP) |
-| `updates.py` | Daily check of GitHub's latest release (`UpdateChecker`, started only by `app.main`, never for development versions); the answer is kept in settings and the library shows a notice. Uses QtNetwork because a packaged Python can't find CA certificates |
+| `updates.py` | `UpdateChecker`: daily look at GitHub's latest release (started only by `app.main`, never for development versions), remembered in settings. `Updater`: downloads it and compares GitHub's checksum. Uses QtNetwork because a packaged Python can't find CA certificates |
+| `updater.py` | Qt-free: unpacks an update, checks it starts, swaps it in and rolls back (see "Self-update") |
 | `keep_awake.py` | Prevents system/display sleep during a ride (`caffeinate -w <pid>` on macOS, `SetThreadExecutionState` on Windows) |
 | `physics.py` | Watts -> flat-road speed by solving `P = ½ρCdA·v³ + Crr·m·g·v` (Newton); mass/CdA/Crr default to constants and are user-tunable in Settings > Advanced (snapshotted onto `Recorder.physics` at ride start) |
 | `ble/ftms.py` | `FtmsClient`: scan, connect, parse Indoor Bike Data (speed/cadence/power), request control, set target power, reconnect-aware drop callback. Subscribes to control point answers before the first command (FTMS requires it); a refusal raises `TrainerRefused`, a trainer that never answers is written to without waiting |
@@ -94,6 +95,7 @@ synchronous; it fires the trainer write fire-and-forget so the caller can see st
 | `ui/settings_view.py` | Settings screen |
 | `ui/widgets.py` | `MetricTile` (optional background `Trend` graph via `set_trend`)/`StepperTile`, `WorkoutBar` (profile + progress cursor; `hover_info=True` adds per-step hover tooltips, used on the ride screen), `build_profile_segments`, and the per-OS helpers `play_system_sound` and `reveal_file` |
 | `ui/theme.py` | Palette, Coggan 7-zone colours, global stylesheet (QSS) |
+| `ui/update_notice.py` | The update bar above the workouts: Update, progress, Restart to update |
 
 Screens are wired by plain callbacks passed to constructors (`on_back`, `on_start`, `on_summary`, ...), not
 signals between screens. `MainWindow` is the only place that knows about more than one screen.
@@ -228,6 +230,21 @@ Behaviours worth preserving:
   `MainWindow._change_rides_dir` switches it live by updating `ride_view.rides_dir`,
   `rides_view._rides_dir`, and `results_log.path`, then re-runs autosave recovery and FIT backfill. Existing
   rides aren't moved. Update that method if another component starts caching the folder.
+
+## Self-update
+
+- `packaging/launch.py` has the hidden modes: `--version-check` (does the unpacked app load?), `--finish-update`
+  (run by the *new* copy from the work folder: wait for the old process, swap, open, roll back) and `--self-update`
+  (presses the button, for `scripts/test_update.py`). An already installed version starts the swap, so its command
+  lines and the release file names must keep working.
+- The new app gets `--after-update <marker>` and must write its pid at once and "up" when its window shows
+  (`updater.started`), otherwise the old version is put back and opened with `--update-failed`.
+- Windows: nothing may keep a handle on the old folder, hence the DLL directory, working directory and environment
+  handling in `_spawn`. Never `os.kill(pid, 0)` there; it ends the process.
+- Mac builds are ad-hoc signed, so macOS asks for Bluetooth again after each update. Signing every build with one
+  self-made certificate would keep the permission (tried on macOS 26; not done yet).
+- There is no separate signing key: whoever can publish a release can update everyone.
+- After changing any of this, run a real update with packaged builds (`scripts/test_update.py`); the build workflows do.
 
 ## Conventions
 

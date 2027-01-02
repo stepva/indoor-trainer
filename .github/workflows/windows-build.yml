@@ -25,7 +25,7 @@ env:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -71,3 +71,10 @@ jobs:
           name: Indoor-Trainer-windows
           path: dist/*-windows.zip
           if-no-files-found: error
+      # Last, because it replaces dist/. If it fails, the release isn't drafted.
+      - name: Let the app update itself to a newer build
+        shell: bash
+        run: |
+          perl -pi -e 's/^__version__ = .*/__version__ = "9999.1.1"/' src/trainer/__init__.py
+          uv run trainer-build
+          uv run python scripts/test_update.py "unzipped/Indoor Trainer" dist/Indoor-Trainer-9999.1.1-windows.zip 9999.1.1

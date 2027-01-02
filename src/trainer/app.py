@@ -7,10 +7,11 @@ import logging
 import sys
 
 import qasync
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
-from . import settings
+from . import settings, updater
 from .icon import make_icon
 from .ui import theme
 from .ui.main_window import MainWindow
@@ -34,6 +35,7 @@ def make_app() -> QApplication:
 
 
 def main() -> None:
+    window_is_up = updater.started(sys.argv)
     settings.migrate_legacy_dirs()
     workouts_dir = settings.get_workouts_dir()
     rides_dir = settings.get_rides_dir()
@@ -65,7 +67,11 @@ def main() -> None:
 
     window = MainWindow(workouts_dir=workouts_dir, rides_dir=rides_dir)
     window.show()
-    UpdateChecker(window.library_view.refresh_update_notice, parent=window).start()
+    notice = window.library_view.update_notice
+    UpdateChecker(notice.refresh, parent=window).start()
+    if updater.UPDATE_FAILED in sys.argv:
+        notice.updater.fail("The update didn't work, so your previous version was put back.")
+    QTimer.singleShot(1000, window_is_up)
 
     with loop:
         loop.run_forever()

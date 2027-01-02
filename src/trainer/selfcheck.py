@@ -95,7 +95,32 @@ async def _run(out: Path, data: Path, report: list[str]) -> None:
     window.close()
 
 
-def main(out: Path) -> int:
+async def _update(out: Path, url: str, report: list[str]) -> None:
+    """--self-update: install the release described at `url` the way the Update button does."""
+    from . import settings
+    from .ui.main_window import MainWindow
+
+    # Not in the temporary folder: the new version starts with these after this process is gone.
+    os.environ["TRAINER_SETTINGS_DIR"] = str(out / "settings")
+    settings.set_rides_dir(out / "Rides")
+    settings.set_workouts_dir(out / "Workouts")
+    settings.set_check_updates(False)
+    window = MainWindow(workouts_dir=out / "Workouts", rides_dir=out / "Rides")
+    window.show()
+    notice = window.library_view.update_notice
+    notice.updater.url = url
+    notice.updater.quit = lambda: None  # this process ends by itself
+    notice.update_btn.click()
+    while notice.updater.state in ("downloading", "preparing"):
+        await asyncio.sleep(0.2)
+    assert notice.updater.state == "ready", notice.updater.error
+    window.grab().save(str(out / "ready.png"))
+    notice.restart_btn.click()
+    assert notice.updater.state == "ready", notice.updater.error
+    report.append(f"from {__version__} to {notice.updater.version}: handed over")
+
+
+def main(out: Path, update_url: str | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     report: list[str] = []
     ok = False
@@ -111,7 +136,10 @@ def main(out: Path) -> int:
             loop = qasync.QEventLoop(app)
             asyncio.set_event_loop(loop)
             with loop:
-                loop.run_until_complete(asyncio.wait_for(_run(out, Path(tmp), report), 60))
+                if update_url:
+                    loop.run_until_complete(asyncio.wait_for(_update(out, update_url, report), 300))
+                else:
+                    loop.run_until_complete(asyncio.wait_for(_run(out, Path(tmp), report), 60))
             ok = True
         except Exception:
             report.append(traceback.format_exc())

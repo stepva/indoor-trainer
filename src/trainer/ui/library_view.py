@@ -6,8 +6,8 @@ import time
 from collections.abc import Callable
 from datetime import date, datetime
 
-from PySide6.QtCore import QSize, Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -24,11 +24,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import settings, updates
+from .. import settings
 from ..recording.results import ResultsLog, workout_history
 from ..workout.library import WorkoutLibrary
 from ..workout.model import Workout
 from . import theme
+from .update_notice import UpdateNotice
 from .widgets import ToggleSwitch, WorkoutBar, reveal_file
 
 
@@ -292,7 +293,8 @@ class LibraryView(QWidget):
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
-        root.addWidget(self._build_update_notice())
+        self.update_notice = UpdateNotice()
+        root.addWidget(self.update_notice)
 
         self.search = QLineEdit()
         self.search.setPlaceholderText('Search workouts (name or step, e.g. "threshold", "vo2")')
@@ -393,35 +395,8 @@ class LibraryView(QWidget):
 
         self.refresh()
 
-    def _build_update_notice(self) -> QFrame:
-        self.update_notice = QFrame()
-        self.update_notice.setObjectName("card")
-        row = QHBoxLayout(self.update_notice)
-        row.setContentsMargins(16, 8, 8, 8)
-        self.update_label = QLabel()
-        self.update_label.setStyleSheet(f"color: {theme.TEXT}; font-size: 13px; background: transparent;")
-        row.addWidget(self.update_label)
-        row.addStretch(1)
-        download = QPushButton("Download")
-        download.setToolTip("Opens the download page in your browser")
-        download.clicked.connect(lambda *_: QDesktopServices.openUrl(QUrl(updates.DOWNLOAD_PAGE_URL)))
-        row.addWidget(download)
-        self.update_dismiss_btn = QPushButton("Skip this version")
-        self.update_dismiss_btn.clicked.connect(self._dismiss_update)
-        row.addWidget(self.update_dismiss_btn)
-        return self.update_notice
-
-    def refresh_update_notice(self) -> None:
-        version = updates.available()
-        self.update_label.setText(f"Version {version} is available" if version else "")
-        self.update_notice.setVisible(version is not None)
-
-    def _dismiss_update(self) -> None:
-        settings.set_dismissed_version(settings.get_latest_version())
-        self.refresh_update_notice()
-
     def refresh(self) -> None:
-        self.refresh_update_notice()
+        self.update_notice.refresh()
         self.list.clear()
         workouts = self._lib.list()
         history = {}
