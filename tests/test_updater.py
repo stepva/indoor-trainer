@@ -103,6 +103,28 @@ def test_normal_start_cleans_up_but_not_during_a_swap(apps, monkeypatch):
     assert not left.exists() and not updater.work_dir().exists() and content(installed) == "old"
 
 
+def test_clean_up_works_without_is_mount(apps, monkeypatch):
+    """Path.is_mount() raises on Windows before Python 3.12, which once stopped the app from opening."""
+
+    def unsupported(_self):
+        raise NotImplementedError
+
+    monkeypatch.setattr(updater.Path, "is_mount", unsupported)
+    monkeypatch.setattr(updater.sys, "platform", "win32")
+    updater._lock().unlink()
+    updater.clean_up()
+    assert not updater.work_dir().exists()
+
+
+def test_failed_clean_up_does_not_stop_the_app(monkeypatch, caplog):
+    def broken():
+        raise OSError("in use")
+
+    monkeypatch.setattr(updater, "clean_up", broken)
+    updater.started(["app"])()
+    assert "Couldn't clean up" in caplog.text
+
+
 def test_source_and_translocated_copies_cannot_update(tmp_path):
     assert updater.installed_app() is None
     assert updater.blocked_reason(None)

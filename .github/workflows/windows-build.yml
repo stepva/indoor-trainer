@@ -53,6 +53,7 @@ jobs:
           if ($app.WaitForExit(10000)) { throw "The app closed by itself (exit code $($app.ExitCode))" }
           $app.Kill()
           $log = "$env:LOCALAPPDATA/Indoor Trainer/Logs/trainer.log"
+          if (-not (Test-Path $log)) { throw "The app didn't get as far as starting its log" }
           if (Select-String -Path $log -Pattern "ERROR|CRITICAL|Traceback") { Get-Content $log; throw "Errors in the log" }
       - name: Check the app knows its version
         if: inputs.version

@@ -2,7 +2,7 @@ name: Mac build
 
 on:
   push:
-    branches: [main, "build/**"]
+    branches: ["build/**"] # not main: Mac runners are scarce, and releases build it anyway
   workflow_dispatch:
   workflow_call: # from release.yml
     inputs:

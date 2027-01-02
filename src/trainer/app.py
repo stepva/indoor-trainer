@@ -35,7 +35,6 @@ def make_app() -> QApplication:
 
 
 def main() -> None:
-    window_is_up = updater.started(sys.argv)
     settings.migrate_legacy_dirs()
     workouts_dir = settings.get_workouts_dir()
     rides_dir = settings.get_rides_dir()
@@ -60,6 +59,7 @@ def main() -> None:
 
     sys.excepthook = _log_uncaught
 
+    window_is_up = updater.started(sys.argv)
     app = make_app()
 
     loop = qasync.QEventLoop(app)

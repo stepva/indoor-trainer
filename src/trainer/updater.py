@@ -102,7 +102,8 @@ def _remove(path: Path) -> None:
 
 
 def _unmount(mount: Path) -> None:
-    if mount.is_mount():
+    # Only Macs have disk images, and is_mount() raises on Windows before Python 3.12.
+    if sys.platform == "darwin" and mount.is_mount():
         subprocess.run(["hdiutil", "detach", str(mount), "-force"], capture_output=True)
 
 
@@ -364,10 +365,13 @@ def finish_update_main(target: str, pid: str) -> int:
 
 
 def started(argv: list[str]) -> Callable[[], None]:
-    """Call first thing in the app. Call the result once the window is up."""
+    """Call early in the app, once logging works. Call the result once the window is up."""
     if len(argv) == 3 and argv[1] == AFTER_UPDATE:
         marker = Path(argv[2])
         marker.write_text(f"{os.getpid()} starting", encoding="utf-8")
         return lambda: marker.write_text(f"{os.getpid()} up", encoding="utf-8") and None
-    clean_up()
+    try:
+        clean_up()
+    except Exception:  # leftovers must never keep the app from opening
+        log.exception("Couldn't clean up after an earlier update")
     return lambda: None
