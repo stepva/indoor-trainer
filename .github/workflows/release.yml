@@ -41,6 +41,20 @@ jobs:
           done
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Version $version" >> "$GITHUB_STEP_SUMMARY"
+      # GitHub refuses a release of a commit whose workflow files differ from every branch, which happens
+      # when main changes during the builds. This branch keeps them the same until the draft is made.
+      - name: Hold on to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          # Left by releases that failed. They stay until now so "Re-run failed jobs" works.
+          old=$(gh api "repos/$GH_REPO/git/matching-refs/heads/release/" --jq '.[].ref')
+          for ref in $old; do
+            gh api -X DELETE "repos/$GH_REPO/git/$ref"
+          done
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/heads/release/$VERSION" -f sha="$GITHUB_SHA" --silent
 
   mac:
     needs: version
@@ -90,3 +104,9 @@ jobs:
           ls -l files
           gh release create "v$VERSION" files/*.dmg files/*.zip \
             --draft --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Let go of the commit
+        continue-on-error: true # the draft is fine, and the next release clears it up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release/$VERSION"
