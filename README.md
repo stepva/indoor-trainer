@@ -1,7 +1,7 @@
 # Cranker
 
-A small local app for macOS and Windows that connects to a **Decathlon Van Rysel D500** indoor
-trainer over Bluetooth (FTMS), drives it in **ERG mode** through a ready-made
+A small local app for macOS and Windows that connects to a smart indoor trainer, such as a **Decathlon Van Rysel
+D500** or a **Wahoo KICKR**, over Bluetooth (FTMS), drives it in **ERG mode** through a ready-made
 workout or one you build yourself, optionally records HR from a **Garmin watch** broadcasting over
 BLE, and exports a **.fit** file you can drag into Garmin Connect / Strava.
 
@@ -76,7 +76,7 @@ ready. Your rides, workouts and settings are kept, and if the new version doesn'
 
 1. **Workouts tab**: pick a workout or click **+ New workout** to build one. **Workout templates** (bottom right) adds ready-made workouts (from `workout-examples/`) to your library.
 2. Click **Start ▶** to open the ride view.
-3. Click **Connect trainer** and pick your D500. (Make sure no other app — Zwift, MyHomeTrainer — is connected to it.)
+3. Click **Connect trainer** and pick yours. (Make sure no other app — Zwift, MyHomeTrainer — is connected to it.)
 4. Click **Connect HR** and pick your Garmin. On the watch:
    *Settings → Sensors & Accessories → Wrist Heart Rate → Broadcast Heart Rate → Broadcast Now*. A chest strap also works.
 5. Click **Start ▶** in the ride view. The trainer will follow each step's target wattage.
@@ -104,8 +104,8 @@ if you used the app when it was called Indoor Trainer, it's still `~/Documents/I
   trainer's own speed isn't used because it only follows cadence, not effort. You can
   set weight, aerodynamic drag and rolling resistance in **Settings → Advanced**.
   Watts and HR are the real measurements.
-- Built for and used with the Van Rysel D500. Other smart trainers that support FTMS
-  with ERG control (such as recent Wahoo KICKRs) should work, but they're untested.
+- Used with the Van Rysel D500 and the Wahoo KICKR. Other smart trainers that support FTMS
+  with ERG control should work too, but they're untested.
 - ERG only by design.
 
 ## More

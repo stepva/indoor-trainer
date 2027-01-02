@@ -1,7 +1,7 @@
 [project]
 name = "indoor-trainer"
 dynamic = ["version"]
-description = "Local macOS app to drive a Van Rysel D500 in ERG mode and export FIT files"
+description = "Local app to drive an FTMS smart trainer in ERG mode and export FIT files"
 requires-python = ">=3.11"
 dependencies = [
     "bleak>=0.22",

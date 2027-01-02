@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Cranker (`trainer.APP_NAME`; called Indoor Trainer until January 2027): local macOS desktop app (PySide6 + asyncio via qasync) that drives a Van Rysel D500 indoor trainer in
-**ERG mode** over BLE (FTMS), records heart rate from any BLE HR source (e.g. a Garmin in broadcast mode),
+Cranker (`trainer.APP_NAME`; called Indoor Trainer until January 2027): local macOS desktop app (PySide6 + asyncio via qasync) that drives an FTMS smart trainer (used with a
+Van Rysel D500 and a Wahoo KICKR) in **ERG mode** over BLE, records heart rate from any BLE HR source (e.g. a Garmin in broadcast mode),
 and exports `.fit` activities plus a shareable summary image. Single user; no accounts, no cloud.
 `README.md` has installation and the end-user workflow; `docs/advanced.md` has the Zwift import, workout file format,
 running from source, dev mode and the release steps.
